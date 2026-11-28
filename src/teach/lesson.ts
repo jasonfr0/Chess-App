@@ -13,12 +13,18 @@ export interface LessonStep {
   name: string | null;
 }
 
-export type LessonPhase = 'intro' | 'move' | 'explain' | 'chapter_end' | 'done';
+export type LessonPhase = 'intro' | 'move' | 'chapter_end' | 'done';
 
 export interface LessonState {
   openingId: string; phase: LessonPhase; introIndex: number; chapterIndex: number;
-  /** Index into chapterSteps of the user step being asked or just explained. */
+  /** Index into chapterSteps of the user step being asked. */
   stepIndex: number;
+  /**
+   * Index into chapterSteps of the user step last played right in this chapter, whose idea stays on
+   * screen; null at a chapter's start. The opponent steps after it, up to `stepIndex` (or the chapter's
+   * end), are the replies just played.
+   */
+  last: number | null;
   /** Wrong tries on the current step. */
   tries: number;
   feedback: { kind: 'wrong' | 'alternative' | 'shown'; text: string } | null;
@@ -83,7 +89,7 @@ function nextUserStep(steps: LessonStep[], from: number): number {
 function enterChapter(opening: Opening, base: LessonState, chapterIndex: number): LessonState {
   const steps = chapterSteps(opening, chapterIndex);
   const i = nextUserStep(steps, 0);
-  const common = { ...base, chapterIndex, tries: 0, feedback: null };
+  const common = { ...base, chapterIndex, tries: 0, feedback: null, last: null };
   if (i < 0) return { ...common, phase: 'chapter_end', stepIndex: 0, fen: steps.at(-1)?.fenAfter ?? START };
   return { ...common, phase: 'move', stepIndex: i, fen: steps[i].fenBefore };
 }
@@ -95,7 +101,7 @@ function introFen(opening: Opening, index: number): string {
 /** First unfinished chapter; the intro first when `done` is empty; chapter 0 again when all are done. */
 export function startLesson(opening: Opening, done: string[]): LessonState {
   const base: LessonState = {
-    openingId: opening.id, phase: 'intro', introIndex: 0, chapterIndex: 0, stepIndex: 0, tries: 0, feedback: null,
+    openingId: opening.id, phase: 'intro', introIndex: 0, chapterIndex: 0, stepIndex: 0, tries: 0, feedback: null, last: null,
     fen: introFen(opening, 0),
   };
   if (done.length === 0 && opening.intro.length > 0) return base;
@@ -105,6 +111,10 @@ export function startLesson(opening: Opening, done: string[]): LessonState {
 
 const UCI = /^([a-h][1-8])([a-h][1-8])([qrbn]?)$/;
 
+/**
+ * The user's move. A right one goes straight on: the opponent's replies are played through to the next
+ * user step, or to chapter_end after the chapter's last user move, and `last` names the step just played.
+ */
 export function lessonMove(opening: Opening, s: LessonState, uci: string): LessonState {
   if (s.phase !== 'move') return s;
   const m = UCI.exec(uci);
@@ -119,7 +129,10 @@ export function lessonMove(opening: Opening, s: LessonState, uci: string): Lesso
   const steps = chapterSteps(opening, s.chapterIndex);
   const step = steps[s.stepIndex];
   if (played.from + played.to + (played.promotion ?? '') === step.uci) {
-    return { ...s, phase: 'explain', fen: step.fenAfter, feedback: null };
+    const right = { ...s, last: s.stepIndex, tries: 0, feedback: null };
+    const i = nextUserStep(steps, s.stepIndex + 1);
+    if (i < 0) return { ...right, phase: 'chapter_end', fen: steps.at(-1)!.fenAfter };
+    return { ...right, stepIndex: i, fen: steps[i].fenBefore };
   }
 
   const tries = s.tries + 1;
@@ -136,22 +149,13 @@ export function lessonMove(opening: Opening, s: LessonState, uci: string): Lesso
   return { ...s, tries, feedback: { kind: 'wrong', text: hint } };
 }
 
-/**
- * intro card → next card, or the first chapter; explain → the next user step (opponent steps are
- * played through) or chapter_end; chapter_end → the next chapter, or done.
- */
+/** intro card → next card, or the first chapter; chapter_end → the next chapter, or done. */
 export function lessonNext(opening: Opening, s: LessonState): LessonState {
   switch (s.phase) {
     case 'intro': {
       const introIndex = s.introIndex + 1;
       if (introIndex < opening.intro.length) return { ...s, introIndex, fen: introFen(opening, introIndex) };
       return enterChapter(opening, s, s.chapterIndex);
-    }
-    case 'explain': {
-      const steps = chapterSteps(opening, s.chapterIndex);
-      const i = nextUserStep(steps, s.stepIndex + 1);
-      if (i < 0) return { ...s, phase: 'chapter_end', feedback: null, fen: steps.at(-1)!.fenAfter };
-      return { ...s, phase: 'move', stepIndex: i, tries: 0, feedback: null, fen: steps[i].fenBefore };
     }
     case 'chapter_end': {
       const next = s.chapterIndex + 1;

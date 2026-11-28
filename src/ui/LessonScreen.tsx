@@ -12,10 +12,11 @@ import { HistoryBar } from './HistoryBar';
 import { OpeningActions } from './OpeningActions';
 import { useTapToMove } from './useTapToMove';
 
-/** How long each opponent move stays on its own before the next one (or the next question). */
+/**
+ * How long each opponent move stays on its own before the next one (or the next question); after a
+ * right move, also how long that move stays on its own before the reply.
+ */
 export const OPPONENT_PAUSE_MS = 600;
-/** A tap on Next this soon after the lesson moved on is the second tap of a double tap: ignored. */
-export const DOUBLE_TAP_MS = 300;
 const START_FEN = new Chess().fen();
 
 const theyPlay = (step: LessonStep) => `They play ${step.san}: ${step.idea}`;
@@ -33,8 +34,13 @@ interface Props {
   onUse: (id: string) => void;
 }
 
-/** Opponent moves being played through one at a time, then the state they lead to. */
-interface Playing { steps: number[]; at: number; next: LessonState }
+/**
+ * Opponent moves already in `state` being shown one at a time: `steps[at]` is on the board, and -1
+ * means the user's right move is still on its own. Input waits until the last one has had its pause.
+ */
+interface Playing { steps: number[]; at: number }
+
+interface Line { text: string; className?: string }
 
 /**
  * One opening's lesson, driven only by the lesson state machine: no game, coach or engine, and
@@ -46,8 +52,6 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const [viewPly, setViewPly] = useState<number | null>(null);
   const profileRef = useRef(profile);
   profileRef.current = profile;
-  /** When Next or the end of an opponent move last changed the phase or chapter, for DOUBLE_TAP_MS. */
-  const changedAt = useRef(-Infinity);
 
   const steps = useMemo(() => chapterSteps(opening, state.chapterIndex), [opening, state.chapterIndex]);
   const color = userColorOf(opening);
@@ -64,7 +68,6 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   };
 
   const commit = (next: LessonState) => {
-    if (next.phase !== state.phase || next.chapterIndex !== state.chapterIndex) changedAt.current = Date.now();
     setState(next);
     setViewPly(null);
     const id = finishedChapter(opening, next);
@@ -75,40 +78,31 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
     if (!playing) return;
     const timer = setTimeout(() => {
       if (playing.at + 1 < playing.steps.length) setPlaying({ ...playing, at: playing.at + 1 });
-      else { setPlaying(null); commit(playing.next); }
+      else setPlaying(null);
     }, OPPONENT_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [playing]);
 
+  // Next is only on screen at an intro card or a chapter's end, never while opponent moves play.
   const next = () => {
-    if (playing || Date.now() - changedAt.current < DOUBLE_TAP_MS) return;
-    setViewPly(null);
     const n = lessonNext(opening, state);
-    if (state.phase === 'explain') {
-      // The opponent moves between this step and the next question (or the chapter's end).
-      const end = n.phase === 'move' ? n.stepIndex : steps.length;
-      const between: number[] = [];
-      for (let i = state.stepIndex + 1; i < end; i++) if (steps[i].by === 'opponent') between.push(i);
-      if (between.length > 0) { setPlaying({ steps: between, at: 0, next: n }); return; }
-    }
     commit(n);
-    if ((state.phase === 'intro' || state.phase === 'chapter_end') && n.phase === 'move') {
-      // A new chapter: the opponent's moves before its first question are played through too.
+    if (n.phase === 'move') {
+      // A new chapter: the opponent's moves before its first question are played through.
       const before = chapterSteps(opening, n.chapterIndex).slice(0, n.stepIndex);
       const between = before.flatMap((step, i) => (step.by === 'opponent' ? [i] : []));
-      if (between.length > 0) setPlaying({ steps: between, at: 0, next: n });
+      if (between.length > 0) setPlaying({ steps: between, at: 0 });
     }
   };
 
-  // Plies of the chapter on the board, for the history arrows.
-  const playingIndex = playing ? playing.steps[playing.at] : null;
-  const plies = playingIndex !== null ? playingIndex + 1
-    : state.phase === 'intro' ? 0
-    : state.phase === 'move' ? state.stepIndex
-    : state.phase === 'explain' ? state.stepIndex + 1
-    : steps.length;
+  // The last chapter step on the board (-1: none yet), and the plies for the history arrows.
+  const shownTo = playing ? (playing.at < 0 ? state.last! : playing.steps[playing.at])
+    : state.phase === 'intro' ? -1
+    : state.phase === 'move' ? state.stepIndex - 1
+    : steps.length - 1;
+  const plies = shownTo + 1;
   const viewing = viewPly !== null && !intro;
-  const liveFen = playingIndex !== null ? steps[playingIndex].fenAfter : state.fen;
+  const liveFen = playing ? steps[shownTo].fenAfter : state.fen;
   const boardFen = viewing ? (viewPly < 0 ? steps[0].fenBefore : steps[viewPly].fenAfter) : liveFen;
   const canMove = !playing && !viewing && state.phase === 'move';
 
@@ -122,10 +116,14 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
     if (!canMove) return false;
     const n = lessonMove(opening, state, from + to);
     if (n === state) return false; // illegal, or a promotion (none are taught)
-    // A move between two taps on Next means they are no double tap.
-    changedAt.current = -Infinity;
-    setState(n);
-    return n.phase === 'explain';
+    commit(n);
+    if (n.last === state.last) return false; // wrong: the board stays
+    // Right: the lesson has gone on. The move stays on its own, then the replies play one at a time.
+    const end = n.phase === 'move' ? n.stepIndex : steps.length;
+    const replies: number[] = [];
+    for (let i = n.last! + 1; i < end; i++) replies.push(i);
+    if (replies.length > 0) setPlaying({ steps: replies, at: -1 });
+    return true;
   };
   const tap = useTapToMove(color, canMove, (from) => {
     try { return new Chess(state.fen).moves({ square: from as never, verbose: true }).map((m) => m.to); } catch { return []; }
@@ -150,32 +148,36 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   });
   for (const [sq, style] of Object.entries(deco.squareStyles)) squareStyles[sq] = { ...squareStyles[sq], ...style };
 
-  // Under Coach: the opponent's moves just played, then the goal and any feedback.
-  const coachLines = (): { text: string; className?: string }[] => {
-    if (playingIndex !== null) return [{ text: theyPlay(steps[playingIndex]) }];
-    const step = steps[state.stepIndex];
+  // Under Coach: the user's last right move, which stays until the next one; then the opponent's moves
+  // on the board since it, then the goal and any feedback, or the chapter's summary.
+  const lastStep = state.last !== null && state.phase !== 'done' ? steps[state.last] : null;
+  const lastLines: Line[] = lastStep
+    ? [
+      { text: `✓ ${lastStep.san}.`, className: 'right' }, { text: lastStep.idea },
+      ...(lastStep.name ? [{ text: `This is the ${lastStep.name}.` }] : []),
+    ]
+    : [];
+  const coachLines = (): Line[] => {
+    const lines: Line[] = [];
+    for (let i = shownTo; i >= 0 && steps[i].by === 'opponent'; i--) lines.unshift({ text: theyPlay(steps[i]) });
+    if (playing) return lines;
     switch (state.phase) {
       case 'move': {
-        const lines: { text: string; className?: string }[] = [];
-        for (let i = state.stepIndex - 1; i >= 0 && steps[i].by === 'opponent'; i--) lines.unshift({ text: theyPlay(steps[i]) });
+        const step = steps[state.stepIndex];
         if (step.prompt) lines.push({ text: step.prompt, className: 'prompt' });
         if (state.feedback) lines.push({ text: state.feedback.text, className: `feedback ${state.feedback.kind}` });
         return lines;
       }
-      case 'explain':
-        return [
-          { text: `✓ ${step.san}.`, className: 'right' }, { text: step.idea },
-          ...(step.name ? [{ text: `This is the ${step.name}.` }] : []),
-        ];
       case 'chapter_end':
-        return [{ text: chapter.summary }];
+        return [...lines, { text: chapter.summary }];
       case 'done':
         return [{ text: `You've finished the ${opening.name} lesson.`, className: 'right' }];
       default:
-        return [];
+        return lines;
     }
   };
   const lines = coachLines();
+  const paragraphs = (ls: Line[]) => ls.map((line, i) => <p key={i} className={line.className}>{line.text}</p>);
 
   return (
     <div className="lesson">
@@ -216,12 +218,16 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
         <section className="card coach-text" aria-label="Coach">
           <h2>Coach</h2>
           <div role="status">
-            {lines.map((line, i) => <p key={i} className={line.className}>{line.text}</p>)}
+            {lastStep && (
+              <div className="last-move">
+                <h3 className="section-title">Your last move</h3>
+                {paragraphs(lastLines)}
+              </div>
+            )}
+            {lastStep && state.phase === 'move' && lines.length > 0 && <h3 className="section-title">Now</h3>}
+            {paragraphs(lines)}
           </div>
-          {!playing && state.phase === 'explain' && (
-            <div className="actions"><button type="button" className="primary" onClick={next}>Next</button></div>
-          )}
-          {state.phase === 'chapter_end' && (
+          {!playing && state.phase === 'chapter_end' && (
             <div className="actions">
               <button type="button" className="primary" onClick={next}>{lastChapter ? 'Next' : 'Next chapter'}</button>
             </div>
