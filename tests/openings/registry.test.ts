@@ -8,6 +8,7 @@ import { moveLeaks } from '../../src/coach/leaks';
 import { validateClaims } from '../../src/coach/claude';
 import { loadNames, nameAt } from '../../src/openings/names';
 import { family } from '../../src/teach/naming';
+import { chapterSteps } from '../../src/teach/lesson';
 import type { Color } from '../../src/types';
 // Results of lookup/bookReplies taken from the single-file repertoire before it was split.
 import before from './fixtures/repertoire-before.json';
@@ -16,6 +17,27 @@ const HISTORIES: string[][] = [
   [], ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], ['e4', 'c5'], ['d4', 'd5', 'c4'], ['d4', 'd5', 'Bf4'],
 ];
 
+/**
+ * White moves added to the default trees since the split (paths from the start), so a lesson
+ * chapter can end on the user's move. The old results are compared with these taken out.
+ */
+const ADDED_SINCE_SPLIT: string[][] = [['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Be7', 'd4']];
+
+/** A copy of `got` without the ADDED_SINCE_SPLIT nodes; each must be in the tree. */
+function withoutAdded(color: Color, history: string[], got: { lookup: unknown; bookReplies: RepertoireNode[] }): unknown {
+  if (color !== 'w') return got;
+  for (const added of ADDED_SINCE_SPLIT) expect(bookReplies('w', added.slice(0, -1)).map((n) => n.san), added.join(' ')).toContain(added.at(-1));
+  const isAdded = (path: string[]) => ADDED_SINCE_SPLIT.some((a) => a.join(' ') === path.join(' '));
+  const prune = (nodes: RepertoireNode[], path: string[]): RepertoireNode[] => nodes
+    .filter((n) => !isAdded([...path, n.san]))
+    .map((n) => ({ ...n, children: prune(n.children, [...path, n.san]) }));
+  const hit = got.lookup as { node: RepertoireNode } | null;
+  return {
+    lookup: hit && { ...hit, node: prune([hit.node], history.slice(0, -1))[0] },
+    bookReplies: prune(got.bookReplies, history),
+  };
+}
+
 describe('registry', () => {
   it('the default selection reproduces the old repertoire', () => {
     expect(activeSelection()).toEqual(DEFAULT_SELECTION);
@@ -23,7 +45,8 @@ describe('registry', () => {
     for (const history of HISTORIES) {
       for (const color of ['w', 'b'] as Color[]) {
         const key = `${color}:${history.join(' ')}`;
-        expect({ lookup: lookup(color, history), bookReplies: bookReplies(color, history) }, key).toEqual(results[key]);
+        const got = { lookup: lookup(color, history), bookReplies: bookReplies(color, history) };
+        expect(withoutAdded(color, history, got), key).toEqual(results[key]);
       }
     }
     expect(rootPlan('w')).toBe('Claim the center with a pawn, so your pieces have room to come out.');
@@ -168,6 +191,78 @@ describe('opening data', () => {
         if (node.plan && !validateClaims({ whatHappened: node.plan }, { fen: c.fen(), hanging: [] })) bad.push(`${path.join(' ')} plan: ${node.plan}`);
       });
       expect(bad).toEqual([]);
+    });
+  }
+});
+
+const SQUARE = /^[a-h][1-8]$/;
+const sentences = (t: string) => t.split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length;
+const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+describe('lessons', () => {
+  it('the Italian Game has its four chapters and three intro cards', () => {
+    const o = openingById('italian')!;
+    expect(o.chapters.map((c) => [c.id, c.title])).toEqual([
+      ['first-moves', 'The first moves'], ['giuoco-piano', 'Against …Bc5'], ['two-knights', 'Against …Nf6'], ['hungarian', 'Against …Be7'],
+    ]);
+    expect(o.chapters[0].path).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']);
+    expect(o.intro.length).toBe(3);
+    expect(o.intro[1].fen && o.intro[1].arrows?.length && o.intro[1].rings?.length).toBeTruthy();
+  });
+
+  for (const o of OPENINGS.filter((x) => x.chapters.length > 0)) {
+    it(`${o.id}: every chapter path exists in its tree and ends on a user move`, () => {
+      expect(new Set(o.chapters.map((c) => c.id)).size).toBe(o.chapters.length);
+      for (const ch of o.chapters) {
+        let level = o.tree;
+        for (const san of ch.path) {
+          const node = level.find((n) => n.san === san);
+          expect(node, `${ch.id}: ${san}`).toBeDefined();
+          level = node!.children;
+        }
+        expect(isUserMove(o, ch.path), ch.id).toBe(true);
+        for (const key of Object.keys(ch.prompts ?? {})) expect(isUserMove(o, ch.path.slice(0, Number(key) + 1)), `${ch.id} prompt ${key}`).toBe(true);
+      }
+    });
+
+    it(`${o.id}: every user step has an idea and a prompt that names no move`, () => {
+      const bad: string[] = [];
+      o.chapters.forEach((ch, i) => {
+        for (const [j, step] of chapterSteps(o, i).entries()) {
+          if (step.by !== 'user') continue;
+          const label = `${ch.id} ${j} ${step.san}`;
+          if (!step.idea.trim()) bad.push(`${label}: no idea`);
+          if (step.prompt === null || !step.prompt.trim()) { bad.push(`${label}: no prompt`); continue; }
+          for (const leak of moveLeaks(step.prompt)) bad.push(`${label} prompt: ${leak}`);
+        }
+      });
+      expect(bad).toEqual([]);
+    });
+
+    it(`${o.id}: intro cards are short, with valid positions and squares`, () => {
+      expect(o.intro.length).toBeGreaterThanOrEqual(2);
+      expect(o.intro.length).toBeLessThanOrEqual(4);
+      for (const card of o.intro) {
+        expect(card.title.trim().length, card.title).toBeGreaterThan(0);
+        expect(words(card.text), card.title).toBeLessThanOrEqual(40);
+        if (card.fen !== undefined) {
+          expect(() => new Chess(card.fen), card.title).not.toThrow();
+          expect(validateClaims({ whatHappened: card.text }, { fen: card.fen, hanging: [] }), card.title).toBe(true);
+        }
+        for (const a of card.arrows ?? []) expect([a.from, a.to].every((sq) => SQUARE.test(sq)), card.title).toBe(true);
+        for (const sq of card.rings ?? []) expect(sq, card.title).toMatch(SQUARE);
+      }
+    });
+
+    it(`${o.id}: chapter summaries are at most two sentences and true at the chapter's end`, () => {
+      for (const ch of o.chapters) {
+        expect(ch.title.trim().length, ch.id).toBeGreaterThan(0);
+        expect(sentences(ch.summary), ch.id).toBeGreaterThan(0);
+        expect(sentences(ch.summary), ch.id).toBeLessThanOrEqual(2);
+        const c = new Chess();
+        for (const san of ch.path) c.move(san);
+        expect(validateClaims({ whatHappened: ch.summary }, { fen: c.fen(), hanging: [] }), ch.id).toBe(true);
+      }
     });
   }
 });

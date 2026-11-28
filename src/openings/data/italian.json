@@ -127,7 +127,14 @@
                           "name": "Hungarian Defense",
                           "idea": "Black's bishop comes out very safely and stays close to the king.",
                           "plan": "Grab more of the center with a pawn, or stay calm and get your king safe.",
-                          "children": []
+                          "children": [
+                            {
+                              "san": "d4",
+                              "idea": "Your pawn on d4 stands next to the one on e4 and attacks the pawn on e5. Two pawns side by side in the center give your pieces lots of room.",
+                              "children": [],
+                              "main": true
+                            }
+                          ]
                         }
                       ],
                       "main": true
@@ -178,6 +185,99 @@
       "main": true
     }
   ],
-  "intro": [],
-  "chapters": []
+  "intro": [
+    {
+      "title": "What the Italian Game is for",
+      "text": "The Italian Game is about getting your pieces out fast. Your knight and bishop come out early, and your bishop aims at f7. Only Black's king guards f7, so it is a weak spot."
+    },
+    {
+      "title": "The setup to aim for",
+      "text": "This is the setup after three moves. Your pawn holds the center, your knight is on f3 and your bishop is on c4. Rings mark them. The arrow shows your bishop aiming at f7.",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+      "arrows": [
+        {
+          "from": "c4",
+          "to": "f7"
+        }
+      ],
+      "rings": [
+        "e4",
+        "f3",
+        "c4"
+      ]
+    },
+    {
+      "title": "What to watch for",
+      "text": "Black can aim at your weak spot too: f2, next to your king. So get your king safe early. Bring out your knights and bishops before your queen, so she is not chased around the board."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "first-moves",
+      "title": "The first moves",
+      "path": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4"
+      ],
+      "summary": "You claimed the center, attacked the pawn on e5 and aimed your bishop at f7. These three moves start every chapter."
+    },
+    {
+      "id": "giuoco-piano",
+      "title": "Against …Bc5",
+      "path": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "c3",
+        "Nf6",
+        "d3"
+      ],
+      "prompts": {
+        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+      },
+      "summary": "Against …Bc5 you got ready to make your center bigger, then kept your pawn on e4 safe. Next, get your king safe."
+    },
+    {
+      "id": "two-knights",
+      "title": "Against …Nf6",
+      "path": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Nf6",
+        "d3",
+        "Bc5",
+        "O-O"
+      ],
+      "prompts": {
+        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+      },
+      "summary": "When Black's knight attacked your pawn on e4, you calmly protected it. Then you got your king safe in the corner."
+    },
+    {
+      "id": "hungarian",
+      "title": "Against …Be7",
+      "path": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Be7",
+        "d4"
+      ],
+      "prompts": {
+        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+      },
+      "summary": "Black's bishop stayed close to the king, so you used a pawn to take more of the center. Now you have two pawns side by side in the middle."
+    }
+  ]
 }

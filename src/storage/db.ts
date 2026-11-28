@@ -119,6 +119,7 @@ const profileSchema = z.looseObject({
   levels: z.record(areaEnum, levelEnum),
   levelChangedAt: z.partialRecord(areaEnum, z.number()).optional(),
   teaching: teachingSchema.optional(),
+  lessons: z.record(z.string(), z.object({ done: z.array(z.string()), finishedAt: z.number().optional() })).optional(),
   version: z.number().optional(), // absent in older backups
 });
 const backupSchema = z.object({

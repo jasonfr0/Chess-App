@@ -239,4 +239,25 @@ describe('db', () => {
     expect((await db.getSettings()).repertoire).toEqual(sel);
     expect((await db.getGame('a'))!.selection).toEqual(sel);
   });
+
+  it('round-trips lesson progress', async () => {
+    const a = await openDb(fresh());
+    const p = defaultProfile();
+    p.lessons = { italian: { done: ['first-moves', 'giuoco-piano'] }, e5: { done: ['a', 'b'], finishedAt: 1234 } };
+    await a.saveProfile(p);
+    expect((await a.getProfile()).lessons).toEqual(p.lessons);
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getProfile()).lessons).toEqual(p.lessons);
+    const bad = JSON.parse(await a.exportAll());
+    bad.profile.lessons = { italian: { done: 'first-moves' } };
+    await expect(b.importAll(JSON.stringify(bad))).rejects.toBeInstanceOf(ImportError);
+  });
+
+  it('profiles without lessons load', async () => {
+    expect(defaultProfile().lessons).toBeUndefined();
+    const db = await openDb(fresh());
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, games: [], profile: defaultProfile() }));
+    expect((await db.getProfile()).lessons).toBeUndefined();
+  });
 });

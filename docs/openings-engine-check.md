@@ -105,3 +105,32 @@ Checked 37 moves, 0 failing (loss >= 150).
 real	0m18.610s
 user	0m18.600s
 ```
+
+## Italian Game, after adding 4.d4 against the Hungarian Defense
+
+Date: 2026-11-28
+Command: `node scripts/check-openings-engine.mjs src/openings/data/italian.json`
+Engine: bundled Stockfish 19 lite-single, run under Node.js, depth 14, 3 lines.
+Rule: a taught move fails when it loses 150 centipawns or more against the engine's best.
+
+Result: 11 moves checked, 0 failing. The added move 4.d4 (after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Be7) is the engine's best (loss 0).
+
+```
+# src/openings/data/italian.json (italian)
+ok    1.e4  best=e2e4  loss=0
+ok    1.e4 e5 2.Nf3  best=g1f3  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4  best=f1b5  loss=2
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3  best=b1c3  loss=3
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3  best=d2d3  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O  best=b1c3  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6 5.d3  best=f1e1  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3  best=d2d3  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3 Bc5 5.O-O  best=b1c3  loss=2
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3 Be7 5.O-O  best=b1c3  loss=7
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Be7 4.d4  best=d2d4  loss=0
+
+Checked 11 moves, 0 failing (loss >= 150).
+
+real	0m5.068s
+user	0m5.203s
+```
