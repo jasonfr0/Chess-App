@@ -55,6 +55,8 @@ export function App() {
   const [gamePhase, setGamePhase] = useState<Phase>('loading');
   /** A practice game for the Play tab to start; `n` counts requests so each starts once. */
   const [practiceStart, setPracticeStart] = useState<{ id: string; n: number } | null>(null);
+  /** A lesson is open on the Openings tab: the tab then stays mounted (hidden) so the lesson survives a tab switch. */
+  const [lessonOpen, setLessonOpen] = useState(false);
 
   const settingsRef = useRef<Settings | null>(null);
   const profileRef = useRef<ProfileData | null>(null);
@@ -156,11 +158,13 @@ export function App() {
           practiceStart={practiceStart} onPhase={setGamePhase}
         />
       </div>
-      {tab === 'openings' && (
-        <OpeningsScreen
-          settings={settings} profile={profile} onSettings={onSettings} onProfile={onProfile}
-          gameInProgress={IN_PROGRESS.includes(gamePhase)} onPractice={onPractice}
-        />
+      {(tab === 'openings' || lessonOpen) && (
+        <div hidden={tab !== 'openings'}>
+          <OpeningsScreen
+            settings={settings} profile={profile} onSettings={onSettings} onProfile={onProfile}
+            gameInProgress={IN_PROGRESS.includes(gamePhase)} onPractice={onPractice} onLessonOpen={setLessonOpen}
+          />
+        </div>
       )}
       {tab === 'patterns' && <PatternsScreen profile={profile} />}
       {tab === 'settings' && (

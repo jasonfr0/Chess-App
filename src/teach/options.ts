@@ -69,8 +69,8 @@ type Input = {
   customStart?: boolean;
   /** The bundled name table; null (or absent) until it has loaded, and then no option gets a note. */
   names?: NameTable | null;
-  /** The family of the last opening name seen in the game so far, up to this position. */
-  familyBefore?: string | null;
+  /** The families the game was already in: the repertoire's and the table's names for the latest named position. */
+  familiesBefore?: readonly string[];
 };
 
 const NONE: TeachChoice = { inBook: false, options: [], bestReasons: null };
@@ -127,7 +127,7 @@ function bookContinuation(fen: string, node: RepertoireNode): string[] {
  * the repertoire by a different move order.
  */
 function noteFor(input: Ctx, san: string, uci: string, node: RepertoireNode | null): string | undefined {
-  const { names, fromStart, fen, userColor, sanHistory, familyBefore = null } = input;
+  const { names, fromStart, fen, userColor, sanHistory, familiesBefore = [] } = input;
   if (!names || !fromStart) return undefined;
   const chess = new Chess(fen);
   chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -135,7 +135,7 @@ function noteFor(input: Ctx, san: string, uci: string, node: RepertoireNode | nu
   const gameMoves = [...sanHistory, san];
   const table = nameAt(names, after);
   let repertoireName: string | null = null;
-  let backToRepertoire: string | null = null;
+  let backToRepertoire: { name: string | null } | null = null;
   if (node) {
     // Inside the tree the repertoire names the position: only a node with a name of its own says anything.
     if (!node.name) return undefined;
@@ -143,12 +143,12 @@ function noteFor(input: Ctx, san: string, uci: string, node: RepertoireNode | nu
   } else {
     const tree = teachLookup(userColor, gameMoves, after);
     if (tree) {
-      if (!tree.transposed || !tree.hit.lineName) return undefined;
-      repertoireName = tree.hit.lineName;
-      backToRepertoire = tree.hit.lineName;
+      if (!tree.transposed) return undefined;
+      // Only a name on the user's own moves is "your" opening; the opponent's lines are never called that.
+      backToRepertoire = { name: tree.ownLineName || null };
     }
   }
-  return openingNote({ familyBefore, repertoireName, table, gameMoves, backToRepertoire }) ?? undefined;
+  return openingNote({ familiesBefore, repertoireName, table, gameMoves, backToRepertoire }) ?? undefined;
 }
 
 function bookChoice(input: Ctx, nodes: RepertoireNode[], path: string[]): TeachChoice {

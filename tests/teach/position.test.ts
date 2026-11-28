@@ -107,11 +107,27 @@ describe('positionText', () => {
 
   it('in guide mode an opening name that names a move is cut back to its family, or left out', () => {
     // Real table names: the first has a clean family, the second has no colon to cut at.
-    expect(positionText({ ...base, fen: START, mode: 'guide', openingName: 'Benko Gambit: Nd2 Variation' })).toBe('This position is the Benko Gambit.');
+    expect(positionText({ ...base, fen: START, mode: 'guide', openingName: 'Benko Gambit: Nd2 Variation' }))
+      .toBe(`This position is the Benko Gambit. ${TOPIC_FOCUS.other}`);
     const none = positionText({ ...base, fen: START, mode: 'guide', openingName: 'London System, with Bd3' });
     expect(none).not.toContain('This position is the');
     expect(moveLeaks(none)).toEqual([]);
     expect(positionText({ ...base, fen: START, mode: 'show', openingName: 'Benko Gambit: Nd2 Variation' }))
-      .toBe('This position is the Benko Gambit: Nd2 Variation.');
+      .toBe(`This position is the Benko Gambit: Nd2 Variation. ${TOPIC_FOCUS.other}`);
+  });
+
+  it('an opening name alone is followed by the focus line', () => {
+    for (const topic of TOPICS) {
+      for (const mode of ['show', 'guide'] as TeachMode[]) {
+        const text = positionText({ ...base, fen: START, mode, topic, openingName: 'Three Knights Opening' });
+        expect(text).toBe(`This position is the Three Knights Opening. ${TOPIC_FOCUS[topic]}`);
+      }
+    }
+  });
+
+  it('a board sentence before the opening name leaves no room for the focus line', () => {
+    const fen = 'rnbqkbnr/pppp1ppp/8/4p3/3N4/8/PPPPPPPP/RNBQKB1R w KQkq - 0 1';
+    const text = positionText({ ...base, fen, mode: 'guide', openingName: 'Three Knights Opening' });
+    expect(text).toBe('Your knight on d4 can be taken for free. This position is the Three Knights Opening.');
   });
 });

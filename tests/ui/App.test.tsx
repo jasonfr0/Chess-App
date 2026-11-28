@@ -64,6 +64,27 @@ describe('App', () => {
     expect(await screen.findByText(`Teaching game · ${slav.name} · doesn't count toward your level`)).toBeInTheDocument();
   });
 
+  it('an open lesson survives a switch to another tab and back', async () => {
+    render(<App />);
+    await screen.findByRole('button', { name: 'White' });
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
+    const italian = openingById('italian')!;
+    fireEvent.click(within(screen.getByRole('listitem', { name: italian.name })).getByRole('button', { name: 'Lesson' }));
+    // Move on one intro card, so the lesson has state of its own to keep.
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { level: 2, name: italian.intro[1].title })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'My patterns' }));
+    expect(screen.queryByRole('heading', { level: 2, name: italian.intro[1].title })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
+    expect(screen.getByRole('heading', { level: 2, name: italian.intro[1].title })).toBeInTheDocument();
+    // ← Openings still closes it.
+    fireEvent.click(screen.getByRole('button', { name: '← Openings' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Openings' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'My patterns' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Openings' })).toBeInTheDocument();
+  });
+
   it('Use in my games during a game keeps the game\'s own openings', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));

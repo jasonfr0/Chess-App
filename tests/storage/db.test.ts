@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { migrateProfile } from '../../src/profile/profile';
 import { openDb, DEFAULT_SETTINGS, ImportError, defaultProfile, type SavedGame } from '../../src/storage/db';
+import { normalizeSelection } from '../../src/openings/registry';
 
 let n = 0;
 const fresh = () => `test-db-${n++}-${Math.random()}`;
@@ -248,6 +249,15 @@ describe('db', () => {
     await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings, games: [{ ...game('a'), selection: sel }] }));
     expect((await db.getSettings()).repertoire).toEqual(sel);
     expect((await db.getGame('a'))!.selection).toEqual(sel);
+  });
+
+  it('a backup whose selection lacks a slot imports, and the gap is filled when used', async () => {
+    const sel = { white: 'london', black_d4: 'slav' };
+    const db = await openDb(fresh());
+    const settings = { ...DEFAULT_SETTINGS, apiKey: undefined, repertoire: sel };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings, games: [{ ...game('a'), selection: { black_e4: 'caro-kann' } }] }));
+    expect(normalizeSelection((await db.getSettings()).repertoire)).toEqual({ white: 'london', black_e4: 'e5', black_d4: 'slav' });
+    expect(normalizeSelection((await db.getGame('a'))!.selection)).toEqual({ white: 'italian', black_e4: 'caro-kann', black_d4: 'qgd' });
   });
 
   it('round-trips lesson progress', async () => {

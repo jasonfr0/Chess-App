@@ -54,7 +54,7 @@
                               "children": [
                                 {
                                   "san": "Bxd3",
-                                  "idea": "Your bishop trades itself for White's light-squared bishop, a piece that could have aimed at your king. Your king's side is now safer.",
+                                  "idea": "Your bishop trades itself for White's light-squared bishop, a piece that could have aimed at your king.",
                                   "children": [
                                     {
                                       "san": "Qxd3",

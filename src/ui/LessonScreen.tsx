@@ -14,6 +14,8 @@ import { useTapToMove } from './useTapToMove';
 
 /** How long each opponent move stays on its own before the next one (or the next question). */
 export const OPPONENT_PAUSE_MS = 600;
+/** A tap on Next this soon after the lesson moved on is the second tap of a double tap: ignored. */
+export const DOUBLE_TAP_MS = 300;
 const START_FEN = new Chess().fen();
 
 const theyPlay = (step: LessonStep) => `They play ${step.san}: ${step.idea}`;
@@ -44,6 +46,8 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const [viewPly, setViewPly] = useState<number | null>(null);
   const profileRef = useRef(profile);
   profileRef.current = profile;
+  /** When Next or the end of an opponent move last changed the phase or chapter, for DOUBLE_TAP_MS. */
+  const changedAt = useRef(-Infinity);
 
   const steps = useMemo(() => chapterSteps(opening, state.chapterIndex), [opening, state.chapterIndex]);
   const color = userColorOf(opening);
@@ -60,6 +64,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   };
 
   const commit = (next: LessonState) => {
+    if (next.phase !== state.phase || next.chapterIndex !== state.chapterIndex) changedAt.current = Date.now();
     setState(next);
     setViewPly(null);
     const id = finishedChapter(opening, next);
@@ -76,7 +81,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   }, [playing]);
 
   const next = () => {
-    if (playing) return;
+    if (playing || Date.now() - changedAt.current < DOUBLE_TAP_MS) return;
     setViewPly(null);
     const n = lessonNext(opening, state);
     if (state.phase === 'explain') {
@@ -87,6 +92,12 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
       if (between.length > 0) { setPlaying({ steps: between, at: 0, next: n }); return; }
     }
     commit(n);
+    if ((state.phase === 'intro' || state.phase === 'chapter_end') && n.phase === 'move') {
+      // A new chapter: the opponent's moves before its first question are played through too.
+      const before = chapterSteps(opening, n.chapterIndex).slice(0, n.stepIndex);
+      const between = before.flatMap((step, i) => (step.by === 'opponent' ? [i] : []));
+      if (between.length > 0) setPlaying({ steps: between, at: 0, next: n });
+    }
   };
 
   // Plies of the chapter on the board, for the history arrows.
@@ -111,6 +122,8 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
     if (!canMove) return false;
     const n = lessonMove(opening, state, from + to);
     if (n === state) return false; // illegal, or a promotion (none are taught)
+    // A move between two taps on Next means they are no double tap.
+    changedAt.current = -Infinity;
     setState(n);
     return n.phase === 'explain';
   };

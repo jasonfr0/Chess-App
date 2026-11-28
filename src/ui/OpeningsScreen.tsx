@@ -27,11 +27,17 @@ interface Props {
   gameInProgress: boolean;
   /** Start a practice game in this opening (App switches to the Play tab). */
   onPractice: (id: string) => void;
+  /** Told when a lesson opens or closes, so App can keep an open lesson mounted across tab switches. */
+  onLessonOpen?: (open: boolean) => void;
 }
 
 /** The Openings tab: every opening by slot, with its lesson, a practice game and the slot's choice. */
-export function OpeningsScreen({ settings, profile, onSettings, onProfile, gameInProgress, onPractice }: Props) {
-  const [lesson, setLesson] = useState<string | null>(null);
+export function OpeningsScreen({ settings, profile, onSettings, onProfile, gameInProgress, onPractice, onLessonOpen }: Props) {
+  const [lesson, setLessonState] = useState<string | null>(null);
+  const setLesson = (id: string | null) => {
+    setLessonState(id);
+    onLessonOpen?.(id !== null);
+  };
   const selection = normalizeSelection(settings.repertoire);
   const use = (id: string) => {
     const opening = openingById(id);

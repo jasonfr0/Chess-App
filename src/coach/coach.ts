@@ -119,18 +119,21 @@ function teachBook(userColor: Color, sans: string[], fen: string | null): BookHi
 }
 
 /**
- * Walks the game's positions back from the latest: the first one the repertoire names (by position)
- * or the table names. Repertoire names win for a position in the tree.
+ * Walks the game's positions back from the latest to the first one the repertoire names (by position)
+ * or the table names, and returns the families it is in: the repertoire line name's and the table's
+ * latest name up to that position. The two use different words for the same opening ("Giuoco Piano",
+ * "Italian Game: …"), so both count as the opening the game is already in.
  */
-function familyBefore(userColor: Color, history: PlayedMove[], table: NameTable): string | null {
+function familiesBefore(userColor: Color, history: PlayedMove[], table: NameTable): string[] {
   for (let i = history.length - 1; i >= 0; i--) {
     const fen = history[i].fenAfter;
     const lineName = teachLookup(userColor, history.slice(0, i + 1).map((m) => m.san), fen)?.hit.lineName;
-    if (lineName) return family(lineName);
     const entry = nameAt(table, fen);
-    if (entry) return family(entry.name);
+    if (!lineName && !entry) continue;
+    const tableName = entry?.name ?? lastTableName(history.slice(0, i + 1), table);
+    return [...new Set([lineName, tableName].filter((n): n is string => !!n).map(family))];
   }
-  return null;
+  return [];
 }
 
 /** The last table name in the game, walking back from the latest position; null when none. */
@@ -289,13 +292,14 @@ export class Coach {
       const names = customStart ? null : this.deps.names();
       const choice = teachOptions({
         fen, userColor, sanHistory: sans, area, analysis, customStart,
-        names, familyBefore: names ? familyBefore(userColor, history, names) : null,
+        names, familiesBefore: names ? familiesBefore(userColor, history, names) : [],
       });
       const topic = topicOf({ inBook: choice.inBook, area, reasons: choice.bestReasons });
       const mode: TeachMode = choice.options.length === 0 ? 'show' : this.deps.teachModeFor(topic);
       const optionsOpen = mode === 'show';
-      // Line name and plan only where the options really are the repertoire's; outside it, the table's name.
-      const tableName = names && !choice.inBook ? lastTableName(history, names) : null;
+      // Line name and plan only where the options really are the repertoire's; outside it, the table's
+      // name, and only while the game is still in its opening (a move-40 endgame is no opening).
+      const tableName = names && !choice.inBook && area === 'opening' ? lastTableName(history, names) : null;
       const position = positionText({
         fen, userColor, mode, topic,
         lineName: choice.inBook ? book?.lineName || null : null, plan: choice.inBook ? planText(ctx) : null,

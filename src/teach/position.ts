@@ -35,7 +35,8 @@ function pieceList(pieces: HangingPiece[], owner: 'your' | 'their'): string {
  * Only `undefended` pieces are called free or not guarded: a piece attacked by a cheaper one is
  * still guarded, so the user's own such pieces get their own sentence instead.
  * Outside the repertoire (no `lineName`), `openingName` (from the name table) names the position
- * instead. In guide mode a name that names a move is cut back to its family, or left out.
+ * instead, followed by the topic's focus advice when nothing else is said. In guide mode a name that
+ * names a move is cut back to its family, or left out.
  */
 export function positionText(input: {
   fen: string; userColor: Color; mode: TeachMode; topic: TeachTopic;
@@ -53,14 +54,16 @@ export function positionText(input: {
   if (mode === 'show' && theirs.length > 0) {
     out.push(`${capitalise(pieceList(theirs, 'their'))} ${theirs.length > 1 ? 'are' : 'is'} not guarded.`);
   }
+  let onlyName = false;
   if (lineName) out.push(`You're in the ${lineName}.`);
   else if (openingName) {
     const named = [openingName, family(openingName)].map((n) => `This position is the ${n}.`)
       .find((t) => mode === 'show' || moveLeaks(t).length === 0);
-    if (named) out.push(named);
+    if (named) { onlyName = out.length === 0; out.push(named); }
   }
   // Before White's first move there is no line name yet, but there is a plan.
   if (plan) out.push(plan);
-  if (out.length === 0) out.push(TOPIC_FOCUS[topic]);
+  // A name alone says nothing about what to do: the focus advice still follows it.
+  if (out.length === 0 || (onlyName && out.length === 1)) out.push(TOPIC_FOCUS[topic]);
   return out.slice(0, 2).join(' ');
 }

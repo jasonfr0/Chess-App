@@ -1,6 +1,6 @@
 {
   "id": "e5",
-  "name": "1...e5",
+  "name": "Open Game (1...e5)",
   "slot": "black_e4",
   "rootPlan": "Claim your share of the center with a pawn.",
   "tree": [
@@ -211,7 +211,7 @@
   "chapters": [
     {
       "id": "first-moves",
-      "title": "When White's bishop aims at f7",
+      "title": "The first moves, and when White gets ready to push in the center",
       "path": [
         "e4",
         "e5",

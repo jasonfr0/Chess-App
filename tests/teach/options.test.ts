@@ -238,7 +238,7 @@ describe('opening notes', () => {
   const optionsAt = (userColor: Color, sanHistory: string[], familyBefore: string | null, lines: EngineLine[] = [], table: NameTable | null = names) => {
     const fen = fenAfter(sanHistory);
     return teachOptions({
-      fen, userColor, sanHistory, area: 'opening', analysis: lines.length ? analysis(fen, lines) : null, names: table, familyBefore,
+      fen, userColor, sanHistory, area: 'opening', analysis: lines.length ? analysis(fen, lines) : null, names: table, familiesBefore: familyBefore ? [familyBefore] : [],
     }).options;
   };
 
@@ -280,11 +280,26 @@ describe('opening notes', () => {
     expect(r[0].note).toBe("This gets back to your Queen's Gambit Declined by a different move order.");
   });
 
+  it('"gets back" names only an opening of the user\'s own side, else says "your openings"', () => {
+    // 1.e4 Nc6 2.Nf3 e5 is the e5 tree's 1.e4 e5 2.Nf3 Nc6; its only names (King's Pawn Opening) are White's.
+    const e5 = optionsAt('b', ['e4', 'Nc6', 'Nf3'], "King's Pawn Opening", [{ uci: ['e7e5', 'f1c4'], cp: -30, mate: null }]);
+    expect(e5.map((o) => o.san)).toEqual(['e5']);
+    expect(e5[0].note).toBe('This gets back to your openings by a different move order.');
+    // 1.d4 Nf6 2.Bf4 d5 is the qgd tree's answer to the London System, which is White's line.
+    const london = optionsAt('b', ['d4', 'Nf6', 'Bf4'], 'Indian Defense', [{ uci: ['d7d5', 'e2e3'], cp: -20, mate: null }]);
+    expect(london.map((o) => o.san)).toEqual(['d5']);
+    expect(london[0].note).toBe('This gets back to your openings by a different move order.');
+    // As White: 1.e4 e5 2.Bc4 Nf6 3.d3 Nc6 4.Nf3 is the tree's Two Knights Defense, a name on Black's move.
+    const white = optionsAt('w', ['e4', 'e5', 'Bc4', 'Nf6', 'd3', 'Nc6'], "Bishop's Opening", [{ uci: ['g1f3', 'f8c5'], cp: 30, mate: null }]);
+    expect(white.map((o) => o.san)).toEqual(['Nf3']);
+    expect(white[0].note).toBe('This gets back to your Italian Game by a different move order.');
+  });
+
   it('after a transposition the book options follow the tree, without "gets back" again', () => {
     // 1.Nf3 d5 2.d4 Nf6 3.c4 is the tree's 1.d4 d5 2.Nf3 Nf6 3.c4.
     const r = teachOptions({
       fen: fenAfter(['Nf3', 'd5', 'd4', 'Nf6', 'c4']), userColor: 'b', sanHistory: ['Nf3', 'd5', 'd4', 'Nf6', 'c4'],
-      area: 'opening', analysis: null, names, familyBefore: "Queen's Pawn Opening",
+      area: 'opening', analysis: null, names, familiesBefore: ["Queen's Pawn Opening"],
     });
     expect(r.inBook).toBe(true);
     expect(r.options.map((o) => o.san)).toEqual(bookReplies('b', ['d4', 'd5', 'Nf3', 'Nf6', 'c4']).map((n) => n.san));
@@ -294,7 +309,7 @@ describe('opening notes', () => {
   it('a custom start position gets no notes', () => {
     const fen = fenAfter(['e4', 'e5', 'Nf3', 'Nc6']);
     const r = teachOptions({
-      fen, userColor: 'w', sanHistory: [], area: 'opening', customStart: true, names, familyBefore: null,
+      fen, userColor: 'w', sanHistory: [], area: 'opening', customStart: true, names, familiesBefore: [],
       analysis: analysis(fen, [{ uci: ['f1c4', 'f8c5'], cp: 30, mate: null }]),
     });
     expect(r.options.map((o) => o.san)).toEqual(['Bc4']);

@@ -5,11 +5,11 @@ import { findJargon, BANNED_TERMS } from '../../src/coach/jargon';
 
 const italian = { name: 'Italian Game', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] };
 const base = {
-  familyBefore: null as string | null,
+  familiesBefore: [] as string[],
   repertoireName: null as string | null,
   table: null as { name: string; moves: string[] } | null,
   gameMoves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'],
-  backToRepertoire: null as string | null,
+  backToRepertoire: null as { name: string | null } | null,
 };
 
 describe('family', () => {
@@ -42,8 +42,14 @@ describe('displayName', () => {
 
 describe('openingNote', () => {
   it('rule 1: back to the repertoire by a different move order', () => {
-    expect(openingNote({ ...base, table: italian, backToRepertoire: 'Italian Game' }))
+    expect(openingNote({ ...base, table: italian, backToRepertoire: { name: 'Italian Game' } }))
       .toBe('This gets back to your Italian Game by a different move order.');
+  });
+  it('rule 1 without a name of the user\'s own: "your openings"', () => {
+    expect(openingNote({ ...base, table: italian, backToRepertoire: { name: null } }))
+      .toBe('This gets back to your openings by a different move order.');
+    expect(openingNote({ ...base, backToRepertoire: { name: null } }))
+      .toBe('This gets back to your openings by a different move order.');
   });
   it('rule 2: a new family reached by a different move order', () => {
     expect(openingNote({ ...base, table: italian, gameMoves: ['Nf3', 'Nc6', 'e4', 'e5', 'Bc4'] }))
@@ -56,15 +62,20 @@ describe('openingNote', () => {
     expect(openingNote({ ...base, repertoireName: 'Italian Game' })).toBe('This is the Italian Game.');
   });
   it('rule 4: a named variation inside the same family', () => {
-    expect(openingNote({ ...base, familyBefore: 'Italian Game', repertoireName: 'Italian Game: Giuoco Piano', table: italian }))
+    expect(openingNote({ ...base, familiesBefore: ['Italian Game'], repertoireName: 'Italian Game: Giuoco Piano', table: italian }))
       .toBe('This is the Italian Game: Giuoco Piano.');
   });
   it('stays quiet inside the same family', () => {
-    expect(openingNote({ ...base, familyBefore: 'Italian Game', table: { name: 'Italian Game: Giuoco Piano', moves: [] } })).toBeNull();
+    expect(openingNote({ ...base, familiesBefore: ['Italian Game'], table: { name: 'Italian Game: Giuoco Piano', moves: [] } })).toBeNull();
+  });
+  it('stays quiet when the shown family matches any family the game was in', () => {
+    // The repertoire calls the position the Giuoco Piano, the table calls it the Italian Game.
+    const table = { name: 'Italian Game: Classical Variation, Giuoco Pianissimo', moves: [] };
+    expect(openingNote({ ...base, familiesBefore: ['Giuoco Piano', 'Italian Game'], table })).toBeNull();
+    expect(openingNote({ ...base, familiesBefore: ['Giuoco Piano'], table })).toBe('This reaches the Italian Game: Classical Variation, Giuoco Pianissimo by a different move order.');
   });
   it('is null when there is nothing to show', () => {
     expect(openingNote(base)).toBeNull();
-    expect(openingNote({ ...base, backToRepertoire: 'Italian Game' })).toBeNull();
   });
   it('is null when the shown name fails the jargon check', () => {
     expect(openingNote({ ...base, table: { name: `${BANNED_TERMS[0]} Opening`, moves: [] } })).toBeNull();

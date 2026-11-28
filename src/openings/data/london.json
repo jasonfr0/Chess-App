@@ -390,7 +390,7 @@
         "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
         "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
         "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5.",
-        "8": "Black's pawn on g6 blocks the line toward h7 that your light-squared bishop used in the whole setup. This time, bring it out to the square right next to your king."
+        "8": "With Black's pawn on g6, your light-squared bishop has nothing to aim at near Black's king. This time, put it on the square right next to your king."
       },
       "summary": "Your pawns on d4 and e3, your bishop on f4 and your knight on f3 stand as in the first chapter, and your other bishop is on e2, next to your king. Next, get your king safe."
     }

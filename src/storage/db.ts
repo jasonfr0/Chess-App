@@ -68,8 +68,9 @@ export function defaultProfile(): ProfileData {
 
 const areaEnum = z.enum(['opening', 'middlegame', 'endgame']);
 const levelEnum = z.enum(['full', 'guided', 'light', 'solo']);
-// Any string id is accepted: an unknown one (say, from a newer version) falls back to the default when used.
-const selectionSchema = z.object({ white: z.string(), black_e4: z.string(), black_d4: z.string() });
+// Any string id is accepted: an unknown one (say, from a newer version) falls back to the default when used,
+// and so does a missing slot (normalizeSelection fills it).
+const selectionSchema = z.object({ white: z.string().optional(), black_e4: z.string().optional(), black_d4: z.string().optional() });
 const settingsSchema = z.object({
   apiKey: z.string().optional(),
   model: z.enum(MODEL_IDS),

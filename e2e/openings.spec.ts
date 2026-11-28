@@ -95,12 +95,16 @@ test('a practice game stays in the opening', async ({ page }) => {
     // Wait for the opponent's reply: White to move again on a new position.
     await expect.poll(async () => {
       const f = (await boardFen(page)) ?? '';
-      return f !== fen && f.split(' ')[1] === 'w' && new Chess(f).history().length === 0 ? f : '';
+      return f !== fen && f.split(' ')[1] === 'w' ? f : '';
     }, { timeout: 30_000 }).not.toBe('');
-    if (turn === 0) fenAfterBlack = (await boardFen(page))!;
+    fenAfterBlack = (await boardFen(page))!;
     if (turn === 0) {
       // The opponent was steered into 1...e5.
       expect(new Chess(fenAfterBlack).get('e5')).toMatchObject({ type: 'p', color: 'b' });
+    }
+    if (turn === 1) {
+      // ...and then into the taught 2...Nc6.
+      expect(new Chess(fenAfterBlack).get('c6')).toMatchObject({ type: 'n', color: 'b' });
     }
     await expect(coach.getByRole('heading', { name: 'Good options' })).toBeVisible({ timeout: 20_000 });
     await expect(coach.locator('ol.options li').first()).toBeVisible();
@@ -144,7 +148,8 @@ test('fits a 360px screen on the Openings page and a lesson step', async ({ page
   await expect(page.locator('#intro-title')).toBeVisible();
   await noHorizontalScroll(page);
   while (await page.locator('#intro-title').isVisible()) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await playSan(page, 'e4');
-  await expect(page.getByText('✓ e4.')).toBeVisible();
+  const first = italian.chapters[0].path[0];
+  await playSan(page, first);
+  await expect(page.getByText(`✓ ${first}.`)).toBeVisible();
   await noHorizontalScroll(page);
 });

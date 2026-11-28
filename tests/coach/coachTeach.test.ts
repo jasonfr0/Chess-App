@@ -10,6 +10,8 @@ import type { Explanation } from '../../src/coach/templates';
 import { bookReplies, rootPlan } from '../../src/openings/repertoire';
 import { loadNames } from '../../src/openings/names';
 import type { FactPacket } from '../../src/coach/claude';
+import { TOPIC_FOCUS } from '../../src/teach/position';
+import { Chess } from 'chess.js';
 
 const line = (uci: string[], cp: number | null, mate: number | null = null): EngineLine => ({ uci, cp, mate });
 
@@ -489,6 +491,57 @@ describe('opening recognition in teaching games', () => {
       expect(m.teach?.position).toContain('This position is the Nimzowitsch Defense.');
       if (mode === 'guide') expect(moveLeaks(m.teach!.position)).toEqual([]);
     }
+  });
+
+  /** A game from the standard start, given in SAN. */
+  const sanGame = (color: 'w' | 'b', sans: string[]) => {
+    const c = new Chess();
+    const ucis = sans.map((san) => { const m = c.move(san); return m.from + m.to + (m.promotion ?? ''); });
+    return new GameState(color, undefined, ucis);
+  };
+
+  it('out of book in the opening, the position text names the opening and adds the focus line', async () => {
+    const table = await loadNames();
+    const game = new GameState('w', undefined, ['e2e4', 'b8c6']);
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['g1f3', 'e7e5'], 40)] }), { names: () => table }));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.position).toBe(`This position is the Nimzowitsch Defense. ${TOPIC_FOCUS[m.teach!.topic]}`);
+  });
+
+  it('after the opening, the position text names no opening and gives the focus line', async () => {
+    const table = await loadNames();
+    // 20 plies of a quiet Italian: out of book, past the opening, nothing attacked.
+    const game = sanGame('w', ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'c3', 'Nf6', 'd3', 'd6', 'O-O', 'O-O', 'a4', 'a5', 'h3', 'h6', 'Re1', 'Re8', 'Nbd2', 'Be6']);
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['c4e6', 'e8e6'], 20)] }), { names: () => table }));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.inBook).toBe(false);
+    expect(m.teach?.topic).not.toBe('opening');
+    expect(m.teach?.position).not.toContain('This position is the');
+    expect(m.teach?.position).toContain(TOPIC_FOCUS[m.teach!.topic]);
+  });
+
+  it('an option that stays in the Italian Game gets no note, whatever the repertoire called it', async () => {
+    const table = await loadNames();
+    // The repertoire calls the last named position the Giuoco Piano; the table calls ...c3 an Italian Game.
+    const game = sanGame('w', ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O', 'Nf6', 'd3', 'd6']);
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['c2c3', 'a7a6'], 30)] }), { names: () => table }));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.inBook).toBe(false);
+    expect(m.teach?.options.map((o) => o.san)).toEqual(['c3']);
+    expect(m.teach?.options[0].note).toBeUndefined();
+  });
+
+  it('an option that enters a new family still gets its note', async () => {
+    const table = await loadNames();
+    const game = sanGame('b', ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3']);
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['g8f6', 'f1b5'], -20)] }), { names: () => table }));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.inBook).toBe(false);
+    expect(m.teach?.options[0].note).toBe('This is the Four Knights Game.');
   });
 
   it('without the table there are no notes and no opening name', async () => {

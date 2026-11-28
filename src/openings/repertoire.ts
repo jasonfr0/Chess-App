@@ -6,6 +6,7 @@ import { DEFAULT_SELECTION, normalizeSelection, openingById } from './registry';
 import type { Opening, RepertoireNode, Selection, Slot } from './types';
 
 export type { RepertoireNode } from './types';
+/** `lineName`: the deepest name on the path, whoever's move carried it. */
 export interface BookHit { node: RepertoireNode; lineName: string; inBook: true }
 
 /** The selection the lookups below read; set per game (useGame) and on load (App). */
@@ -14,7 +15,10 @@ let roots: Record<Color, RepertoireNode[]> = rootsFor(active);
 /** Every tree position by positionKey, built on first use for the active selection. */
 let positions: Record<Color, Map<string, Indexed>> | null = null;
 
-interface Indexed { node: RepertoireNode; path: string[]; lineName: string }
+interface Indexed { node: RepertoireNode; path: string[]; lineName: string; ownLineName: string }
+
+/** True when the move at `ply` (0 = White's first move) was played by `color`. */
+const playedBy = (color: Color, ply: number) => (ply % 2 === 0) === (color === 'w');
 
 /** Only called with a normalised selection, so every id is known. */
 function opening(s: Selection, slot: Slot): Opening {
@@ -78,38 +82,47 @@ export function bookReplies(userColor: Color, sanHistory: string[]): RepertoireN
 const mainFirst = (nodes: RepertoireNode[]) => [...nodes.filter((n) => n.main), ...nodes.filter((n) => !n.main)];
 
 /** The position after each tree node; a position on several paths keeps the first in tree order (depth first, main line first). */
-function indexTree(nodes: RepertoireNode[]): Map<string, Indexed> {
+function indexTree(userColor: Color, nodes: RepertoireNode[]): Map<string, Indexed> {
   const out = new Map<string, Indexed>();
   const chess = new Chess();
-  const visit = (level: RepertoireNode[], path: string[], lineName: string) => {
+  const visit = (level: RepertoireNode[], path: string[], lineName: string, ownLineName: string) => {
     for (const node of mainFirst(level)) {
       chess.move(node.san);
       const here = [...path, node.san];
       const name = node.name ?? lineName;
+      const own = (playedBy(userColor, path.length) && node.name) || ownLineName;
       const key = positionKey(chess.fen());
-      if (!out.has(key)) out.set(key, { node, path: here, lineName: name });
-      visit(node.children, here, name);
+      if (!out.has(key)) out.set(key, { node, path: here, lineName: name, ownLineName: own });
+      visit(node.children, here, name, own);
       chess.undo();
     }
   };
-  visit(nodes, [], '');
+  visit(nodes, [], '', '');
   return out;
+}
+
+/** The deepest name on a move played by `userColor` along `path` ('' when none). */
+function ownName(userColor: Color, path: RepertoireNode[]): string {
+  return path.reduce((name, n, ply) => (playedBy(userColor, ply) && n.name) || name, '');
 }
 
 /**
  * Teaching games: the book hit by move order, else by position (the first tree path to `fen` in tree
  * order, main line first). `path` is the tree's own SAN path to the node; `transposed` is true when
- * the hit was found by position only.
+ * the hit was found by position only. `ownLineName` is the deepest name on a move of the user's own
+ * side along that path ('' when none): the user's opening, never the opponent's line.
  */
 export function teachLookup(
   userColor: Color, sanHistory: string[], fen: string,
-): { hit: BookHit; path: string[]; transposed: boolean } | null {
+): { hit: BookHit; path: string[]; transposed: boolean; ownLineName: string } | null {
   const direct = lookup(userColor, sanHistory);
-  if (direct) return { hit: direct, path: [...sanHistory], transposed: false };
-  positions ??= { w: indexTree(roots.w), b: indexTree(roots.b) };
+  if (direct) {
+    return { hit: direct, path: [...sanHistory], transposed: false, ownLineName: ownName(userColor, walk(userColor, sanHistory) ?? []) };
+  }
+  positions ??= { w: indexTree('w', roots.w), b: indexTree('b', roots.b) };
   const found = positions[userColor].get(positionKey(fen));
   if (!found) return null;
-  return { hit: { node: found.node, lineName: found.lineName, inBook: true }, path: [...found.path], transposed: true };
+  return { hit: { node: found.node, lineName: found.lineName, inBook: true }, path: [...found.path], transposed: true, ownLineName: found.ownLineName };
 }
 
 /** Per opening: the opponent moves its chapters teach, by the positionKey of the position before them. */

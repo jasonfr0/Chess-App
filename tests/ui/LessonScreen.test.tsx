@@ -39,9 +39,9 @@ const tap = (square: string, pieceType: string | null) => {
   act(() => { board.options!.onSquareClick!({ square, piece: pieceType ? { pieceType } : null }); });
 };
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const wait = () => act(() => { vi.advanceTimersByTime(600); });
+const wait = (ms = 600) => act(() => { vi.advanceTimersByTime(ms); });
 
-function setup(profile: ProfileData = defaultProfile(), isChoice = true) {
+function setup(profile: ProfileData = defaultProfile(), isChoice = true, opening = italian) {
   let current = profile;
   const onProfile = vi.fn((p: ProfileData) => { current = p; view.rerender(el()); });
   const onPractice = vi.fn();
@@ -49,7 +49,7 @@ function setup(profile: ProfileData = defaultProfile(), isChoice = true) {
   const onBack = vi.fn();
   const el = () => (
     <LessonScreen
-      opening={italian} profile={current} onProfile={onProfile} onBack={onBack}
+      opening={opening} profile={current} onProfile={onProfile} onBack={onBack}
       isChoice={isChoice} gameInProgress={false} onPractice={onPractice} onUse={onUse}
     />
   );
@@ -200,7 +200,88 @@ describe('LessonScreen', () => {
     expect(onUse).toHaveBeenCalledWith('italian');
   });
 
-  it('nothing is recorded in moves or themes', () => {
+  it('a fast second tap on Next does not skip the chapter summary', () => {
+    setup();
+    skipIntro();
+    const steps = chapterSteps(italian, 0);
+    const lastUser = steps.map((s) => s.by).lastIndexOf('user');
+    for (const step of steps.slice(0, lastUser)) {
+      if (step.by !== 'user') continue;
+      drop(step.uci);
+      click('Next');
+      for (let i = 0; i < 4; i++) wait();
+    }
+    drop(steps[lastUser].uci);
+    click('Next');
+    expect(coach()).toHaveTextContent(italian.chapters[0].summary);
+    // The second tap of a double tap lands on Next chapter: ignored.
+    wait(100);
+    click('Next chapter');
+    expect(coach()).toHaveTextContent(italian.chapters[0].summary);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 1 of ${italian.chapters.length}`);
+    // A deliberate tap a moment later works.
+    wait(300);
+    click('Next chapter');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 2 of ${italian.chapters.length}`);
+  });
+
+  it('a Black lesson: the board faces Black and White\'s first move is played through', () => {
+    const e5 = openingById('e5')!;
+    const steps = chapterSteps(e5, 0);
+    expect(steps[0].by).toBe('opponent');
+    setup(defaultProfile(), true, e5);
+    expect(board.options!.boardOrientation).toBe('black');
+    for (let i = 0; i < e5.intro.length; i++) click('Next');
+    // White's first move shows on its own, with its line, and input waits.
+    expect(fen()).toBe(steps[0].fenAfter);
+    expect(coach()).toHaveTextContent(`They play ${steps[0].san}: ${steps[0].idea}`);
+    expect(coach()).not.toHaveTextContent(steps[1].prompt!);
+    expect(board.options!.allowDragging).toBe(false);
+    expect(drop(steps[1].uci)).toBe(false);
+    wait();
+    expect(coach()).toHaveTextContent(steps[1].prompt!);
+    expect(board.options!.allowDragging).toBe(true);
+    expect(drop(steps[1].uci)).toBe(true);
+    expect(coach()).toHaveTextContent(`✓ ${steps[1].san}.`);
+  });
+
+  it('a chapter reached with Next chapter plays its opening moves through', () => {
+    const e5 = openingById('e5')!;
+    const steps1 = chapterSteps(e5, 1);
+    setup({ ...defaultProfile(), lessons: { e5: { done: [e5.chapters[0].id] } } }, true, e5);
+    // The very first load of a lesson starts at the question, the opponent's moves already made.
+    expect(fen()).toBe(steps1[1].fenBefore);
+    expect(board.options!.allowDragging).toBe(true);
+    // Finish chapter 2 and go on to chapter 3: its opening move is played through.
+    for (const step of steps1) {
+      if (step.by !== 'user') continue;
+      expect(drop(step.uci)).toBe(true);
+      click('Next');
+      for (let i = 0; i < 4; i++) wait();
+    }
+    expect(coach()).toHaveTextContent(e5.chapters[1].summary);
+    click('Next chapter');
+    const steps2 = chapterSteps(e5, 2);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 3 of ${e5.chapters.length}`);
+    expect(fen()).toBe(steps2[0].fenAfter);
+    expect(coach()).toHaveTextContent(`They play ${steps2[0].san}: ${steps2[0].idea}`);
+    expect(board.options!.allowDragging).toBe(false);
+    wait();
+    expect(fen()).toBe(steps2[1].fenBefore);
+    expect(coach()).toHaveTextContent(steps2[1].prompt!);
+    expect(board.options!.allowDragging).toBe(true);
+  });
+
+  it('leaving during an opponent move clears its timer', () => {
+    const e5 = openingById('e5')!;
+    setup(defaultProfile(), true, e5);
+    for (let i = 0; i < e5.intro.length; i++) click('Next');
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    cleanup();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('nothing is recorded in moves, themes or teaching', () => {
     const before = defaultProfile();
     const { onProfile } = setup(structuredClone(before));
     skipIntro();
@@ -213,6 +294,7 @@ describe('LessonScreen', () => {
     for (const [p] of onProfile.mock.calls) {
       expect(p.moves).toEqual(before.moves);
       expect(p.themes).toEqual(before.themes);
+      expect(p.teaching).toEqual(before.teaching);
     }
   });
 });
