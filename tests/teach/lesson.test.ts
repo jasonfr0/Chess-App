@@ -35,8 +35,7 @@ describe('chapterSteps', () => {
     expect(steps.map((s) => s.san)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']);
     expect(steps.map((s) => s.by)).toEqual(['user', 'opponent', 'user', 'opponent', 'user']);
     expect(steps[0]).toMatchObject({ uci: 'e2e4', fenBefore: START, fenAfter: fenOf(['e4']), name: "King's Pawn Opening" });
-    // No opponent move before the first user move: the root plan.
-    expect(steps[0].prompt).toBe(italian.rootPlan);
+    expect(steps[0].prompt).toBe(italian.chapters[0].prompts!['0']);
     expect(steps[1].prompt).toBeNull();
     expect(steps[2].prompt).toBe(italian.tree[0].children[0].plan);
     expect(steps[4]).toMatchObject({ uci: 'f1c4', name: 'Italian Game', idea: italian.tree[0].children[0].children[0].children[0].children[0].idea });
@@ -44,7 +43,7 @@ describe('chapterSteps', () => {
 
   it("a chapter's prompt override wins over the plan", () => {
     const i = italian.chapters.findIndex((c) => c.prompts?.['0']);
-    expect(i).toBeGreaterThan(0);
+    expect(i).toBeGreaterThanOrEqual(0);
     expect(chapterSteps(italian, i)[0].prompt).toBe(italian.chapters[i].prompts!['0']);
   });
 
@@ -84,7 +83,24 @@ describe('lesson', () => {
     expect(after.fen).toBe(s.fen);
     expect(after.feedback?.kind).toBe('wrong');
     expect(after.feedback?.text.startsWith('Not that one.')).toBe(true);
-    expect(after.feedback?.text).toBe(`${WRONG} ${chapterSteps(italian, 1)[0].prompt}`);
+    expect(after.feedback?.text).toBe(`${WRONG} The move this chapter is looking for is a pawn move.`);
+  });
+
+  it('the hint names the piece that makes the move, and never repeats the prompt', () => {
+    const hintAt = (chapterId: string, san: string) => {
+      let s = atChapter(italian, chapterId);
+      const steps = chapterSteps(italian, s.chapterIndex);
+      while (steps[s.stepIndex].san !== san) s = lessonNext(italian, lessonMove(italian, s, steps[s.stepIndex].uci));
+      // a2a3 is legal at every step used here and is in no tree.
+      const t = lessonMove(italian, s, 'a2a3');
+      expect(t.feedback?.kind).toBe('wrong');
+      expect(t.feedback!.text).not.toContain(steps[s.stepIndex].prompt!);
+      return t.feedback!.text;
+    };
+    expect(hintAt('first-moves', 'e4')).toBe('Not that one. The move this chapter is looking for is a pawn move.');
+    expect(hintAt('first-moves', 'Nf3')).toBe('Not that one. The move this chapter is looking for is a knight move.');
+    expect(hintAt('giuoco-piano', 'Bc4')).toBe('Not that one. The move this chapter is looking for is a bishop move.');
+    expect(hintAt('two-knights', 'O-O')).toBe('Not that one. The move this chapter is looking for is a king move.');
   });
 
   it('second wrong move shows the move', () => {
@@ -106,7 +122,23 @@ describe('lesson', () => {
     expect(t.fen).toBe(s.fen);
     expect(t.feedback).toEqual({
       kind: 'alternative',
-      text: 'That is also playable — it is another line of this opening — but this chapter follows a different line.',
+      text: 'That is also playable, but this chapter follows a different line.',
+    });
+  });
+
+  it('a named tree move is called playable with its name', () => {
+    const o: Opening = {
+      id: 'test-white', name: 'Test Opening', slot: 'white', rootPlan: 'Take some of the center.',
+      tree: [
+        { san: 'd4', idea: 'Your pawn takes some of the center.', main: true, children: [] },
+        { san: 'e4', name: "King's Pawn Opening", idea: 'Your pawn takes some of the center.', children: [] },
+      ],
+      intro: [], chapters: [{ id: 'one', title: 'One', path: ['d4'], summary: 'Done.' }],
+    };
+    // No prompt override and no opponent move before the first user move: the root plan.
+    expect(chapterSteps(o, 0)[0].prompt).toBe('Take some of the center.');
+    expect(lessonMove(o, startLesson(o, ['x']), 'e2e4').feedback).toEqual({
+      kind: 'alternative', text: "That is also playable (King's Pawn Opening), but this chapter follows a different line.",
     });
   });
 

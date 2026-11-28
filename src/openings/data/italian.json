@@ -222,6 +222,9 @@
         "Nc6",
         "Bc4"
       ],
+      "prompts": {
+        "0": "Claim the center with the pawn in front of your king, so your bishop and queen can come out."
+      },
       "summary": "You claimed the center, attacked the pawn on e5 and aimed your bishop at f7. These three moves start every chapter."
     },
     {
@@ -239,7 +242,9 @@
         "d3"
       ],
       "prompts": {
-        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your king.",
+        "6": "Get a pawn ready to help a second pawn into the center, and take a square away from their knight.",
+        "8": "Protect your pawn on e4 with another pawn. That also opens a path for your bishop on c1."
       },
       "summary": "Against …Bc5 you got ready to make your center bigger, then kept your pawn on e4 safe. Next, get your king safe."
     },
@@ -258,9 +263,10 @@
         "O-O"
       ],
       "prompts": {
-        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your king.",
+        "6": "Protect your pawn on e4 with another pawn. That also opens a path for your bishop on c1."
       },
-      "summary": "When Black's knight attacked your pawn on e4, you calmly protected it. Then you got your king safe in the corner."
+      "summary": "When Black's knight attacked your pawn on e4, you calmly protected it. Then you got your king safe behind its pawns."
     },
     {
       "id": "hungarian",
@@ -275,7 +281,8 @@
         "d4"
       ],
       "prompts": {
-        "0": "Begin with the moves you learned in the first chapter. Claim the center with a pawn."
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your king.",
+        "6": "Put a second pawn in the center beside your first one. That also opens a path for your bishop on c1."
       },
       "summary": "Black's bishop stayed close to the king, so you used a pawn to take more of the center. Now you have two pawns side by side in the middle."
     }

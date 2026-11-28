@@ -25,6 +25,7 @@ const ADDED_SINCE_SPLIT: string[][] = [['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Be7', 
 
 /** A copy of `got` without the ADDED_SINCE_SPLIT nodes; each must be in the tree. */
 function withoutAdded(color: Color, history: string[], got: { lookup: unknown; bookReplies: RepertoireNode[] }): unknown {
+  // Every listed path is a move in the White (Italian) tree; Black's trees have no additions.
   if (color !== 'w') return got;
   for (const added of ADDED_SINCE_SPLIT) expect(bookReplies('w', added.slice(0, -1)).map((n) => n.san), added.join(' ')).toContain(added.at(-1));
   const isAdded = (path: string[]) => ADDED_SINCE_SPLIT.some((a) => a.join(' ') === path.join(' '));
@@ -234,6 +235,7 @@ describe('lessons', () => {
           if (!step.idea.trim()) bad.push(`${label}: no idea`);
           if (step.prompt === null || !step.prompt.trim()) { bad.push(`${label}: no prompt`); continue; }
           for (const leak of moveLeaks(step.prompt)) bad.push(`${label} prompt: ${leak}`);
+          if (!validateClaims({ whatHappened: step.prompt }, { fen: step.fenBefore, hanging: [] })) bad.push(`${label} prompt: false claim`);
         }
       });
       expect(bad).toEqual([]);

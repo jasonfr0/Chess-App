@@ -30,6 +30,13 @@ export const WRONG = 'Not that one.';
 
 const START = new Chess().fen();
 
+const PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
+
+/** The piece that makes the move `san`: castling is a king move, a SAN without a piece letter a pawn move. */
+function pieceOf(san: string): string {
+  return san.startsWith('O-O') ? 'king' : PIECES[san[0]] ?? 'pawn';
+}
+
 export function userColorOf(opening: Opening): Color {
   return opening.slot === 'white' ? 'w' : 'b';
 }
@@ -121,13 +128,12 @@ export function lessonMove(opening: Opening, s: LessonState, uci: string): Lesso
   const siblings = s.stepIndex === 0 ? opening.tree : nodesOn(opening, path).at(-1)!.children;
   const other = siblings.find((n) => n.san === played.san);
   if (other) {
-    const name = other.name ?? 'another line of this opening';
-    return {
-      ...s, tries,
-      feedback: { kind: 'alternative', text: `That is also playable — it is ${name} — but this chapter follows a different line.` },
-    };
+    const playable = other.name ? `That is also playable (${other.name})` : 'That is also playable';
+    return { ...s, tries, feedback: { kind: 'alternative', text: `${playable}, but this chapter follows a different line.` } };
   }
-  return { ...s, tries, feedback: { kind: 'wrong', text: `${WRONG} ${step.prompt}` } };
+  // The prompt stays on screen; the hint adds which piece moves, since another move can fit the prompt too.
+  const hint = `${WRONG} The move this chapter is looking for is a ${pieceOf(step.san)} move.`;
+  return { ...s, tries, feedback: { kind: 'wrong', text: hint } };
 }
 
 /**
