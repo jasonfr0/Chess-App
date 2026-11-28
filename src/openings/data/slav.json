@@ -74,11 +74,11 @@
                                     {
                                       "san": "e3",
                                       "idea": "White opens a path for the bishop on f1 to win back the pawn.",
-                                      "plan": "Hold on to your extra pawn by guarding it with another pawn.",
+                                      "plan": "Guard your extra pawn for now, so White has to spend time winning it back.",
                                       "children": [
                                         {
                                           "san": "b5",
-                                          "idea": "Your pawn on b5 guards your extra pawn on c4, so White cannot win it back easily. Next, get your other pieces out.",
+                                          "idea": "Your pawn on b5 guards your extra pawn on c4, so White cannot take it right away. Next, get your other pieces out.",
                                           "children": [],
                                           "main": true
                                         }
