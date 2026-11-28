@@ -176,7 +176,7 @@
                       "children": [
                         {
                           "san": "Nc6",
-                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, get your dark-squared bishop out.",
+                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, check what White's queen and bishop attack, then get your dark-squared bishop out.",
                           "children": [
                             {
                               "san": "Ne2",
@@ -185,7 +185,7 @@
                               "children": [
                                 {
                                   "san": "Bc5",
-                                  "idea": "Your bishop on c5 aims at f2, the weak square next to White's king. Next, get your king safe.",
+                                  "idea": "Your bishop on c5 aims at f2, next to White's king. Next, get your king safe.",
                                   "children": [],
                                   "main": true
                                 }
@@ -234,7 +234,7 @@
                               "children": [
                                 {
                                   "san": "Nf6",
-                                  "idea": "Your knight on f6 blocks the queen's path to f7 and develops toward the center. Next, get your dark-squared bishop out and get your king safe.",
+                                  "idea": "Your knight on f6 blocks the queen's path to f7 and develops toward the center. Next, check what White's queen and bishop attack, then get your dark-squared bishop out and get your king safe.",
                                   "children": [
                                     {
                                       "san": "Ne2",
@@ -244,6 +244,19 @@
                                         {
                                           "san": "Bg7",
                                           "idea": "Your bishop on g7 is out, and the squares between your king and your rook on h8 are now empty. Next, get your king safe.",
+                                          "children": [],
+                                          "main": true
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "san": "g4",
+                                      "idea": "White's pawn on g4 can be taken by your knight on f6. It is bait that tempts your knight off the queen's path to f7.",
+                                      "plan": "Leave the pawn alone, because your knight keeps White's queen away from f7. Attack the queen with another piece instead.",
+                                      "children": [
+                                        {
+                                          "san": "Nd4",
+                                          "idea": "Your knight on f6 is the only piece between White's queen and f7, so it stays. Your knight on d4 attacks the queen and the pawn on c2.",
                                           "children": [],
                                           "main": true
                                         }
@@ -281,7 +294,7 @@
                       "children": [
                         {
                           "san": "Nc6",
-                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, get your dark-squared bishop out.",
+                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, check what White's queen and bishop attack, then get your dark-squared bishop out.",
                           "children": [],
                           "main": true
                         }

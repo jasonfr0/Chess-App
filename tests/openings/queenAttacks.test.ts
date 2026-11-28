@@ -15,6 +15,7 @@ const BOOK: [string[], string][] = [
   [['e4', 'e5', 'Qh5', 'Nc6', 'Bc4'], 'g6'],
   [['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3'], 'Nf6'],
   [['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3', 'Nf6', 'Ne2'], 'Bg7'],
+  [['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3', 'Nf6', 'g4'], 'Nd4'],
   [['e4', 'e5', 'Bc4'], 'Nf6'],
   [['e4', 'e5', 'Bc4', 'Nf6', 'Qf3'], 'Nc6'],
   [['e4', 'e5', 'Bc4', 'Nf6', 'Qf3', 'Nc6', 'Ne2'], 'Bc5'],
@@ -77,7 +78,7 @@ describe('early queen attacks in the Open Game', () => {
 
   it('every added node has an idea, every added opponent move with a reply has a plan, and no plan names a move', () => {
     const nodes = addedNodes();
-    expect(nodes.length).toBe(17);
+    expect(nodes.length).toBe(19);
     for (const { path, node } of nodes) {
       const label = path.join(' ');
       expect(node.idea.trim(), label).not.toBe('');
@@ -130,5 +131,45 @@ describe('early queen attacks in the Open Game', () => {
       const mates = c.moves().filter((m) => m.endsWith('#'));
       expect(mates.length > 0, `${path.join(' ')}: ${node.idea}`).toBe(/checkmate/.test(node.idea));
     }
+  });
+
+  it('after 5.g4 taking the pawn allows mate on f7, and the book reply attacks the queen instead', () => {
+    const line = ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3', 'Nf6', 'g4'];
+    const c = new Chess();
+    for (const san of line) c.move(san);
+    expect(c.moves()).toContain('Nxg4');
+    c.move('Nxg4');
+    expect(c.moves()).toContain('Qxf7#');
+    c.move('Qxf7#');
+    expect(c.isCheckmate()).toBe(true);
+
+    const d = new Chess();
+    for (const san of [...line, 'Nd4']) d.move(san);
+    expect(positionFacts(d.fen()).attackedBy('c6d4').map((p) => `${p.piece}${p.square}`).sort()).toEqual(['pc2', 'qf3']);
+    // The plan's goal (attack the queen with another piece, leave the pawn) is met by the book move only.
+    const before = new Chess();
+    for (const san of line) before.move(san);
+    const attackQueen = before.moves().filter((m) => {
+      before.move(m);
+      const hits = before.attackers('f3', 'b').length > 0;
+      before.undo();
+      return hits;
+    });
+    expect(attackQueen).toEqual(['Nd4']);
+    expect(nodeAt(line).plan).toMatch(/Leave the pawn alone/);
+  });
+
+  it('the advice after the queen is blocked first asks what White attacks', () => {
+    for (const path of [
+      ['e4', 'e5', 'Qh5', 'Nc6', 'Bc4', 'g6', 'Qf3', 'Nf6'],
+      ['e4', 'e5', 'Bc4', 'Nf6', 'Qf3', 'Nc6'],
+      ['e4', 'e5', 'Qf3', 'Nf6', 'Bc4', 'Nc6'],
+    ]) {
+      const idea = nodeAt(path).idea;
+      expect(idea, path.join(' ')).toContain("Next, check what White's queen and bishop attack, then get your dark-squared bishop out");
+      expect(idea, path.join(' ')).not.toMatch(/Next, get your dark-squared bishop out/);
+    }
+    // White's queen on f3 also guards f2, so it is not called weak there.
+    expect(nodeAt(['e4', 'e5', 'Bc4', 'Nf6', 'Qf3', 'Nc6', 'Ne2', 'Bc5']).idea).not.toMatch(/weak/);
   });
 });
