@@ -75,7 +75,9 @@ label { font-weight: 600; display: block; }
 
 /* Game */
 .game { display: flex; flex-direction: column; }
-.board { width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 0 auto; touch-action: none; }
+/* react-chessboard gives its arrow layer z-index 20 and moving pieces z-index 10. `isolation`
+   keeps those layers inside the board, so no board overlay paints over the sticky tab bar. */
+.board { width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 0 auto; touch-action: none; isolation: isolate; }
 .clock {
   width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 4px auto;
   display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 600;
