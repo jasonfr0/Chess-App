@@ -1,5 +1,5 @@
 // Dev check: runs Node Stockfish over every book move the user is taught to play
-// (White's moves in the white tree, Black's in the black tree) and prints any that
+// (White's moves in the White openings, Black's in the Black ones) and prints any that
 // leaves the user worse than -60cp. Opponent moves are skipped: they are in the
 // tree because the user will meet them, and some sound ones (1.e4 d5) score below
 // -60 at this depth. Run: npx tsx scripts/check-repertoire.ts
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { parseInfo } from '../src/engine/uci';
 import type { EngineLine } from '../src/types';
-import data from '../src/openings/repertoire.json';
-import type { RepertoireNode } from '../src/openings/repertoire';
+import { OPENINGS } from '../src/openings/registry';
+import type { RepertoireNode } from '../src/openings/types';
 
 const DEPTH = 12;
 const THRESHOLD = -60;
@@ -73,7 +73,8 @@ send('uci');
 await until((line) => (line === 'uciok' ? true : undefined));
 send('isready');
 await until((line) => (line === 'readyok' ? true : undefined));
-const bad = (await check('white', data.white, [], [])) + (await check('black', data.black, [], []));
+let bad = 0;
+for (const o of OPENINGS) bad += await check(o.slot === 'white' ? 'white' : 'black', o.tree, [], []);
 send('quit');
 engine.stdin.end();
 process.exitCode = bad > 0 ? 1 : 0;

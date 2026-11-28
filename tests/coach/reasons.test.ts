@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
-import data from '../../src/openings/repertoire.json';
+import data from '../openings/legacyData';
 import { lookup, type RepertoireNode } from '../../src/openings/repertoire';
 import { deriveReasons, reasonText, FUNDAMENTAL_WHY, type Fundamental } from '../../src/coach/reasons';
 import { findJargon } from '../../src/coach/jargon';

@@ -16,6 +16,8 @@ import type { CoachMessage } from '../../src/coach/coach';
 import type { Analysis } from '../../src/types';
 import { openDb, DEFAULT_SETTINGS, defaultProfile, type Db, type Settings } from '../../src/storage/db';
 import type { ProfileData } from '../../src/types';
+import { DEFAULT_SELECTION } from '../../src/openings/registry';
+import { activateSelection } from '../../src/openings/repertoire';
 
 const board = vi.hoisted(() => ({ options: null as ChessboardOptions | null }));
 vi.mock('react-chessboard', () => ({
@@ -1101,6 +1103,8 @@ describe('GameScreen board decorations', () => {
 });
 
 describe('GameScreen: Play to learn', () => {
+  // A resumed practice game activates its own selection.
+  afterEach(() => activateSelection(DEFAULT_SELECTION));
   const TEACH_LABEL = "Teaching game · doesn't count toward your level";
   const option = { uci: 'e2e4', san: 'e4', reason: 'It takes the centre.', watch: null };
   const guideTurn = (): CoachMessage => ({
@@ -1158,6 +1162,22 @@ describe('GameScreen: Play to learn', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
     await waitFor(() => expect(play.preMove).toHaveBeenCalled());
     expect(screen.queryByText(THINKING)).not.toBeInTheDocument();
+  });
+
+  it("a practice game's label names its opening", async () => {
+    const PRACTICE_LABEL = "Teaching game · Caro-Kann Defense · doesn't count toward your level";
+    await setup(undefined, {
+      coach: teachingCoach(),
+      prepare: async (db) => {
+        await db.saveGame({
+          id: 'p1', startedAt: 1, userColor: 'b', moves: ['e2e4'], verdicts: [], result: null, mode: 'teach', practice: 'caro-kann',
+          selection: { white: 'italian', black_e4: 'caro-kann', black_d4: 'qgd' },
+        });
+        await db.setCurrentGame('p1');
+      },
+    });
+    expect(await screen.findByText(PRACTICE_LABEL)).toBeInTheDocument();
+    expect(screen.queryByText(TEACH_LABEL)).not.toBeInTheDocument();
   });
 
   it('default start is a play game', async () => {

@@ -1,10 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { Chess } from 'chess.js';
 import { teachOptions, previewLine, afterDash, NO_REASON, MAX_OPTIONS, PREVIEW_PLIES } from '../../src/teach/options';
 import { findJargon } from '../../src/coach/jargon';
 import type { TeachOption } from '../../src/teach/options';
 import type { Color } from '../../src/types';
 import { bookReplies } from '../../src/openings/repertoire';
+import { loadNames } from '../../src/openings/names';
+import type { NameTable } from '../../src/openings/names';
 import { deriveReasons, reasonText } from '../../src/coach/reasons';
 import type { Analysis, EngineLine } from '../../src/types';
 
@@ -222,5 +224,95 @@ describe('previewLine', () => {
 
   it('stops at an illegal move', () => {
     expect(previewLine(START, ['e2e4', 'e7e5', 'e1e3'])).toHaveLength(2);
+  });
+});
+
+describe('opening notes', () => {
+  let names: NameTable;
+  beforeAll(async () => { names = await loadNames(); });
+  const fenAfter = (sans: string[]) => {
+    const c = new Chess();
+    for (const s of sans) c.move(s);
+    return c.fen();
+  };
+  const optionsAt = (userColor: Color, sanHistory: string[], familyBefore: string | null, lines: EngineLine[] = [], table: NameTable | null = names) => {
+    const fen = fenAfter(sanHistory);
+    return teachOptions({
+      fen, userColor, sanHistory, area: 'opening', analysis: lines.length ? analysis(fen, lines) : null, names: table, familiesBefore: familyBefore ? [familyBefore] : [],
+    }).options;
+  };
+
+  it('an option that enters a named opening says so', () => {
+    const r = optionsAt('w', ['e4', 'e5', 'Nf3', 'Nc6'], "King's Pawn Opening");
+    expect(r.find((o) => o.san === 'Bc4')?.note).toBe('This is the Italian Game.');
+  });
+
+  it('no note inside the same family', () => {
+    // In the repertoire: unnamed book moves inside the Giuoco Piano.
+    const book = optionsAt('w', ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], 'Giuoco Piano');
+    expect(book.length).toBeGreaterThan(0);
+    for (const o of book) expect(o.note).toBeUndefined();
+    // Outside it: the table names the Alapin a Sicilian Defense, the family the game is already in.
+    const engine = optionsAt('w', ['e4', 'c5'], 'Sicilian Defense', [{ uci: ['c2c3', 'd7d5'], cp: 30, mate: null }]);
+    expect(engine.map((o) => o.san)).toEqual(['c3']);
+    expect(engine[0].note).toBeUndefined();
+  });
+
+  it('no table, no notes', () => {
+    const book = optionsAt('w', ['e4', 'e5', 'Nf3', 'Nc6'], "King's Pawn Opening", [], null);
+    const engine = optionsAt('b', ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3'], 'Three Knights Opening', [{ uci: ['g8f6', 'f1b5'], cp: -20, mate: null }], null);
+    expect(book.length + engine.length).toBeGreaterThan(1);
+    for (const o of [...book, ...engine]) expect(o.note).toBeUndefined();
+  });
+
+  it('an engine option outside the repertoire gets a table name', () => {
+    const same = optionsAt('b', ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3'], 'Three Knights Opening', [{ uci: ['g8f6', 'f1b5'], cp: -20, mate: null }]);
+    expect(same.map((o) => o.san)).toEqual(['Nf6']);
+    expect(same[0].note).toBe('This is the Four Knights Game.');
+    const other = optionsAt('b', ['e4', 'e5', 'Nc3', 'Nc6', 'Nf3'], 'Three Knights Opening', [{ uci: ['g8f6', 'f1b5'], cp: -20, mate: null }]);
+    expect(other[0].note).toBe('This reaches the Four Knights Game by a different move order.');
+  });
+
+  it('an option that returns to the repertoire says so', () => {
+    // 1.Nf3 Nf6 2.c4 e6 3.d4 is outside the tree; ...d5 reaches its 1.d4 d5 2.c4 e6 3.Nf3 Nf6.
+    const r = optionsAt('b', ['Nf3', 'Nf6', 'c4', 'e6', 'd4'], 'Indian Defense', [{ uci: ['d7d5', 'b1c3'], cp: -20, mate: null }]);
+    expect(r.map((o) => o.san)).toEqual(['d5']);
+    expect(r[0].note).toBe("This gets back to your Queen's Gambit Declined by a different move order.");
+  });
+
+  it('"gets back" names only an opening of the user\'s own side, else says "your openings"', () => {
+    // 1.e4 Nc6 2.Nf3 e5 is the e5 tree's 1.e4 e5 2.Nf3 Nc6; its only names (King's Pawn Opening) are White's.
+    const e5 = optionsAt('b', ['e4', 'Nc6', 'Nf3'], "King's Pawn Opening", [{ uci: ['e7e5', 'f1c4'], cp: -30, mate: null }]);
+    expect(e5.map((o) => o.san)).toEqual(['e5']);
+    expect(e5[0].note).toBe('This gets back to your openings by a different move order.');
+    // 1.d4 Nf6 2.Bf4 d5 is the qgd tree's answer to the London System, which is White's line.
+    const london = optionsAt('b', ['d4', 'Nf6', 'Bf4'], 'Indian Defense', [{ uci: ['d7d5', 'e2e3'], cp: -20, mate: null }]);
+    expect(london.map((o) => o.san)).toEqual(['d5']);
+    expect(london[0].note).toBe('This gets back to your openings by a different move order.');
+    // As White: 1.e4 e5 2.Bc4 Nf6 3.d3 Nc6 4.Nf3 is the tree's Two Knights Defense, a name on Black's move.
+    const white = optionsAt('w', ['e4', 'e5', 'Bc4', 'Nf6', 'd3', 'Nc6'], "Bishop's Opening", [{ uci: ['g1f3', 'f8c5'], cp: 30, mate: null }]);
+    expect(white.map((o) => o.san)).toEqual(['Nf3']);
+    expect(white[0].note).toBe('This gets back to your Italian Game by a different move order.');
+  });
+
+  it('after a transposition the book options follow the tree, without "gets back" again', () => {
+    // 1.Nf3 d5 2.d4 Nf6 3.c4 is the tree's 1.d4 d5 2.Nf3 Nf6 3.c4.
+    const r = teachOptions({
+      fen: fenAfter(['Nf3', 'd5', 'd4', 'Nf6', 'c4']), userColor: 'b', sanHistory: ['Nf3', 'd5', 'd4', 'Nf6', 'c4'],
+      area: 'opening', analysis: null, names, familiesBefore: ["Queen's Pawn Opening"],
+    });
+    expect(r.inBook).toBe(true);
+    expect(r.options.map((o) => o.san)).toEqual(bookReplies('b', ['d4', 'd5', 'Nf3', 'Nf6', 'c4']).map((n) => n.san));
+    expect(r.options[0].note).toBe("This is the Queen's Gambit Declined.");
+  });
+
+  it('a custom start position gets no notes', () => {
+    const fen = fenAfter(['e4', 'e5', 'Nf3', 'Nc6']);
+    const r = teachOptions({
+      fen, userColor: 'w', sanHistory: [], area: 'opening', customStart: true, names, familiesBefore: [],
+      analysis: analysis(fen, [{ uci: ['f1c4', 'f8c5'], cp: 30, mate: null }]),
+    });
+    expect(r.options.map((o) => o.san)).toEqual(['Bc4']);
+    expect(r.options[0].note).toBeUndefined();
   });
 });

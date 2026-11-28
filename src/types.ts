@@ -42,6 +42,8 @@ export interface ProfileData {
   levels: Record<Area, CoachLevel>;
   levelChangedAt?: Partial<Record<Area, number>>;
   teaching?: TeachState;
+  /** Lesson progress by opening id: the chapter ids finished, and when the whole lesson was finished. */
+  lessons?: Record<string, { done: string[]; finishedAt?: number }>;
   /** Profile schema version; absent means 1. */
   version?: number;
 }

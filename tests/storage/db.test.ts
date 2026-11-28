@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi } from 'vitest';
 import { migrateProfile } from '../../src/profile/profile';
 import { openDb, DEFAULT_SETTINGS, ImportError, defaultProfile, type SavedGame } from '../../src/storage/db';
+import { normalizeSelection } from '../../src/openings/registry';
 
 let n = 0;
 const fresh = () => `test-db-${n++}-${Math.random()}`;
@@ -206,5 +207,77 @@ describe('db', () => {
     const db = await openDb(fresh());
     const bad = { ...game('x'), mode: 'other' };
     await expect(db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, games: [bad] }))).rejects.toBeInstanceOf(ImportError);
+  });
+
+  it('settings without a repertoire load', async () => {
+    expect(DEFAULT_SETTINGS.repertoire).toBeUndefined();
+    const db = await openDb(fresh());
+    const oldSettings = { model: 'claude-sonnet-5-5', levelOverride: {}, clockMinutes: null, opponentRating: 600, attackLines: false };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings: oldSettings, games: [game('a')] }));
+    expect((await db.getSettings()).repertoire).toBeUndefined();
+    expect((await db.getGame('a'))!.selection).toBeUndefined();
+  });
+
+  it('round-trips Settings.repertoire and SavedGame.selection', async () => {
+    const sel = { white: 'italian', black_e4: 'e5', black_d4: 'qgd' };
+    const a = await openDb(fresh());
+    await a.saveSettings({ ...DEFAULT_SETTINGS, repertoire: sel });
+    await a.saveGame({ ...game('a'), selection: sel });
+    expect((await a.getSettings()).repertoire).toEqual(sel);
+    expect((await a.getGame('a'))!.selection).toEqual(sel);
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getSettings()).repertoire).toEqual(sel);
+    expect((await b.getGame('a'))!.selection).toEqual(sel);
+  });
+
+  it('round-trips SavedGame.practice', async () => {
+    const a = await openDb(fresh());
+    await a.saveGame({ ...game('a'), mode: 'teach', practice: 'caro-kann' });
+    await a.saveGame(game('b'));
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getGame('a'))!.practice).toBe('caro-kann');
+    expect((await b.getGame('b'))!.practice).toBeUndefined();
+  });
+
+  it('a backup with an unknown opening id imports', async () => {
+    // Ids are normalised when used, not rejected: a backup from a newer version still loads.
+    const sel = { white: 'from-the-future', black_e4: 'e5', black_d4: 'qgd' };
+    const db = await openDb(fresh());
+    const settings = { ...DEFAULT_SETTINGS, apiKey: undefined, repertoire: sel };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings, games: [{ ...game('a'), selection: sel }] }));
+    expect((await db.getSettings()).repertoire).toEqual(sel);
+    expect((await db.getGame('a'))!.selection).toEqual(sel);
+  });
+
+  it('a backup whose selection lacks a slot imports, and the gap is filled when used', async () => {
+    const sel = { white: 'london', black_d4: 'slav' };
+    const db = await openDb(fresh());
+    const settings = { ...DEFAULT_SETTINGS, apiKey: undefined, repertoire: sel };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings, games: [{ ...game('a'), selection: { black_e4: 'caro-kann' } }] }));
+    expect(normalizeSelection((await db.getSettings()).repertoire)).toEqual({ white: 'london', black_e4: 'e5', black_d4: 'slav' });
+    expect(normalizeSelection((await db.getGame('a'))!.selection)).toEqual({ white: 'italian', black_e4: 'caro-kann', black_d4: 'qgd' });
+  });
+
+  it('round-trips lesson progress', async () => {
+    const a = await openDb(fresh());
+    const p = defaultProfile();
+    p.lessons = { italian: { done: ['first-moves', 'giuoco-piano'] }, e5: { done: ['a', 'b'], finishedAt: 1234 } };
+    await a.saveProfile(p);
+    expect((await a.getProfile()).lessons).toEqual(p.lessons);
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getProfile()).lessons).toEqual(p.lessons);
+    const bad = JSON.parse(await a.exportAll());
+    bad.profile.lessons = { italian: { done: 'first-moves' } };
+    await expect(b.importAll(JSON.stringify(bad))).rejects.toBeInstanceOf(ImportError);
+  });
+
+  it('profiles without lessons load', async () => {
+    expect(defaultProfile().lessons).toBeUndefined();
+    const db = await openDb(fresh());
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, games: [], profile: defaultProfile() }));
+    expect((await db.getProfile()).lessons).toBeUndefined();
   });
 });

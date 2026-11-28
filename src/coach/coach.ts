@@ -1,7 +1,9 @@
 import { Chess } from 'chess.js';
 import type { Square } from 'chess.js';
 import type { Engine } from '../engine/engine';
-import { lookup } from '../openings/repertoire';
+import { lookup, teachLookup } from '../openings/repertoire';
+import { nameAt } from '../openings/names';
+import type { NameTable } from '../openings/names';
 import type { BookHit } from '../openings/repertoire';
 import type {
   Analysis, Area, CoachLevel, Color, GameMode, PlayedMove, ProfileSummary, TeachMode, TeachTopic, Theme,
@@ -28,6 +30,7 @@ import { teachOptions } from '../teach/options';
 import type { TeachOption } from '../teach/options';
 import { TOPIC_LABEL, topicOf } from '../teach/topic';
 import { positionText } from '../teach/position';
+import { displayName, family } from '../teach/naming';
 
 export type Arrow = { from: string; to: string; color: 'green' | 'red' | 'blue' };
 /** A take-back hint and the squares to ring for it ([] when its text names none). */
@@ -67,6 +70,8 @@ export interface CoachDeps {
   levelFor: (a: Area) => CoachLevel; profile: () => ProfileSummary; themeCount: (t: Theme) => number;
   /** Teaching games: whether this topic is shown or guided. */
   teachModeFor: (t: TeachTopic) => TeachMode;
+  /** The bundled opening names, or null until they have loaded (teaching games then name no openings). */
+  names: () => NameTable | null;
 }
 
 const ANALYSIS = { depth: 14, multipv: 3 };
@@ -87,13 +92,57 @@ function preMoveFields(ctx: QuestionContext): Pick<CoachMessage, 'questions' | '
 
 /** The better move's checked reasons, in the position before the user's move. */
 function bestReasonsFor(
-  move: PlayedMove, userColor: Color, before: PlayedMove[], verdict: Verdict, analysis: Analysis,
+  move: PlayedMove, userColor: Color, before: PlayedMove[], verdict: Verdict, analysis: Analysis, teaching: boolean,
 ): Reasons {
+  const sans = [...before.map((m) => m.san), verdict.bestSan];
   return deriveReasons(move.fenBefore, verdict.bestUci, {
-    book: lookup(userColor, [...before.map((m) => m.san), verdict.bestSan]),
+    book: teaching ? teachBook(userColor, sans, afterUci(move.fenBefore, verdict.bestUci)) : lookup(userColor, sans),
     area: verdict.area,
     line: analysis.lines.find((l) => l.uci[0] === verdict.bestUci)?.uci,
   });
+}
+
+/** The position after `uci` from `fen`, or null when chess.js rejects it. */
+function afterUci(fen: string, uci: string): string | null {
+  try {
+    const c = new Chess(fen);
+    c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    return c.fen();
+  } catch {
+    return null;
+  }
+}
+
+/** Teaching games' book hit: by move order, else by position (a transposition into the tree). */
+function teachBook(userColor: Color, sans: string[], fen: string | null): BookHit | null {
+  return fen === null ? lookup(userColor, sans) : teachLookup(userColor, sans, fen)?.hit ?? null;
+}
+
+/**
+ * Walks the game's positions back from the latest to the first one the repertoire names (by position)
+ * or the table names, and returns the families it is in: the repertoire line name's and the table's
+ * latest name up to that position. The two use different words for the same opening ("Giuoco Piano",
+ * "Italian Game: …"), so both count as the opening the game is already in.
+ */
+function familiesBefore(userColor: Color, history: PlayedMove[], table: NameTable): string[] {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const fen = history[i].fenAfter;
+    const lineName = teachLookup(userColor, history.slice(0, i + 1).map((m) => m.san), fen)?.hit.lineName;
+    const entry = nameAt(table, fen);
+    if (!lineName && !entry) continue;
+    const tableName = entry?.name ?? lastTableName(history.slice(0, i + 1), table);
+    return [...new Set([lineName, tableName].filter((n): n is string => !!n).map(family))];
+  }
+  return [];
+}
+
+/** The last table name in the game, walking back from the latest position; null when none. */
+function lastTableName(history: PlayedMove[], table: NameTable): string | null {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const entry = nameAt(table, history[i].fenAfter);
+    if (entry) return entry.name;
+  }
+  return null;
 }
 
 /** A mistake card never carries a better-move field, even from Claude. */
@@ -231,21 +280,30 @@ export class Coach {
       const { userColor } = game;
       // A custom start position is never the repertoire's, even when its moves match the book.
       const customStart = game.hasCustomStart();
-      const book = customStart ? null : lookup(userColor, history.map((m) => m.san));
+      const sans = history.map((m) => m.san);
+      const book = customStart ? null : teachBook(userColor, sans, fen);
       const area = areaOf(fen, history.length, book !== null);
       const epoch = this.epoch;
       const analysis = await this.analyse(fen).catch(() => null);
       if (epoch !== this.epoch || game.fen() !== fen || game.history().length !== history.length) return null;
 
       const ctx: QuestionContext = { fen, lastMove, history, userColor, facts: positionFacts(fen), analysis, book, noPlan: customStart };
-      const choice = teachOptions({ fen, userColor, sanHistory: history.map((m) => m.san), area, analysis, customStart });
+      // Opening names only for a game from the standard start, once the table has loaded.
+      const names = customStart ? null : this.deps.names();
+      const choice = teachOptions({
+        fen, userColor, sanHistory: sans, area, analysis, customStart,
+        names, familiesBefore: names ? familiesBefore(userColor, history, names) : [],
+      });
       const topic = topicOf({ inBook: choice.inBook, area, reasons: choice.bestReasons });
       const mode: TeachMode = choice.options.length === 0 ? 'show' : this.deps.teachModeFor(topic);
       const optionsOpen = mode === 'show';
-      // Line name and plan only where the options really are the repertoire's.
+      // Line name and plan only where the options really are the repertoire's; outside it, the table's
+      // name, and only while the game is still in its opening (a move-40 endgame is no opening).
+      const tableName = names && !choice.inBook && area === 'opening' ? lastTableName(history, names) : null;
       const position = positionText({
         fen, userColor, mode, topic,
         lineName: choice.inBook ? book?.lineName || null : null, plan: choice.inBook ? planText(ctx) : null,
+        openingName: tableName ? displayName(tableName) : null,
       });
       const message: CoachMessage = {
         id: this.newId(), kind: 'teach', source: 'template', explanation: { whatHappened: position },
@@ -358,8 +416,11 @@ export class Coach {
     const found = history.findIndex((m) => m.uci === move.uci && m.fenBefore === move.fenBefore);
     const index = found >= 0 ? found : history.length;
     const before = history.slice(0, index);
-    // Teaching games never call a move from a custom start position a book move (Play keeps its behaviour).
-    const bookHit = teaching && game.hasCustomStart() ? null : lookup(game.userColor, [...before.map((m) => m.san), move.san]);
+    // Teaching games never call a move from a custom start position a book move, and recognise a
+    // transposition into the tree; Play keeps its move-order lookup.
+    const sans = [...before.map((m) => m.san), move.san];
+    const bookHit = !teaching ? lookup(game.userColor, sans)
+      : game.hasCustomStart() ? null : teachBook(game.userColor, sans, move.fenAfter);
     const inBook = bookHit !== null;
     const stub = { verdict: stubVerdict(move.fenBefore, move, index, inBook), message: null };
     if (game.result() !== null) return stub;
@@ -387,7 +448,7 @@ export class Coach {
         if (teaching) {
           return { verdict, message: this.teachGoodMove(verdict, move, kind, reasons, openOptions.some((o) => o.uci === move.uci)) };
         }
-        const bestReasons = kind !== null ? null : bestReasonsFor(move, game.userColor, before, verdict, beforeAnalysis);
+        const bestReasons = kind !== null ? null : bestReasonsFor(move, game.userColor, before, verdict, beforeAnalysis, false);
         return { verdict, message: this.postMove(verdict, move, kind, bookHit, reasons, bestReasons) };
       }
 
@@ -403,7 +464,7 @@ export class Coach {
       const message: CoachMessage = { id: this.newId(), kind: 'mistake', explanation, arrows, source: 'template', verdict };
       const watch = watchLine(move.fenAfter, afterAnalysis.lines[0]?.uci ?? [], game.userColor);
       if (watch) message.watch = watch;
-      const bestReasons = bestReasonsFor(move, game.userColor, before, verdict, beforeAnalysis);
+      const bestReasons = bestReasonsFor(move, game.userColor, before, verdict, beforeAnalysis, teaching && !game.hasCustomStart());
       this.lastMistake = { verdict, move, refutationUci, plyAfter: index + 1, bestReasons };
       this.currentId = message.id;
       if (teaching) return { verdict, message: this.teachMistake(message, ctx, bestReasons) };

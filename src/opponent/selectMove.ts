@@ -1,8 +1,13 @@
 import { Chess } from 'chess.js';
 import type { Analysis, Color, EngineLine } from '../types';
-import { bookReplies } from '../openings/repertoire';
+import { bookReplies, chapterReplies } from '../openings/repertoire';
+import type { Opening } from '../openings/types';
 
-export interface OpponentConfig { rating: number; bookChance: number /* default 0.7 */ }
+export interface OpponentConfig {
+  rating: number; bookChance: number /* default 0.7 */;
+  /** Practice games: while this opening's chapters teach a reply here, the opponent always plays one. */
+  steer?: Opening;
+}
 
 const MATE_CP = 10000;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -51,24 +56,42 @@ function pickWeighted<T>(items: T[], weights: number[], rng: () => number): T {
   return items[items.length - 1];
 }
 
+/** UCI of each SAN legal in `fen`, with its main flag. */
+function legalMoves(fen: string, moves: { san: string; main?: boolean }[]): { uci: string; main?: boolean }[] {
+  return moves.flatMap((node) => {
+    let m;
+    try { m = new Chess(fen).move(node.san); } catch { m = null; }
+    return m ? [{ uci: m.from + m.to + (m.promotion ?? ''), main: node.main }] : [];
+  });
+}
+
+const pickMainDouble = (moves: { uci: string; main?: boolean }[], rng: () => number) =>
+  pickWeighted(moves, moves.map((l) => (l.main ? 2 : 1)), rng).uci;
+
+/** A taught reply when the steering opening's chapters have one here (no rng drawn otherwise). */
+function steeredMove(fen: string, userColor: Color, cfg: OpponentConfig, rng: () => number): string | null {
+  if (!cfg.steer || new Chess(fen).turn() === userColor) return null;
+  const legal = legalMoves(fen, chapterReplies(cfg.steer, fen));
+  return legal.length > 0 ? pickMainDouble(legal, rng) : null;
+}
+
 function bookMove(fen: string, sanHistory: string[], userColor: Color, cfg: OpponentConfig, rng: () => number): string | null {
   const chess = new Chess(fen);
   if (chess.turn() === userColor) return null;
   const replies = bookReplies(userColor, sanHistory);
   if (replies.length === 0 || !(rng() < cfg.bookChance)) return null;
-  const legal = replies.flatMap((node) => {
-    let m;
-    try { m = new Chess(fen).move(node.san); } catch { m = null; }
-    return m ? [{ uci: m.from + m.to + (m.promotion ?? ''), main: node.main }] : [];
-  });
+  const legal = legalMoves(fen, replies);
   if (legal.length === 0) return null;
-  return pickWeighted(legal, legal.map((l) => (l.main ? 2 : 1)), rng).uci;
+  return pickMainDouble(legal, rng);
 }
 
 export function selectOpponentMove(
   fen: string, analysis: Analysis, sanHistory: string[], userColor: Color,
   cfg: OpponentConfig, rng: () => number,
 ): string {
+  const steered = steeredMove(fen, userColor, cfg, rng);
+  if (steered) return steered;
+
   const book = bookMove(fen, sanHistory, userColor, cfg, rng);
   if (book) return book;
 

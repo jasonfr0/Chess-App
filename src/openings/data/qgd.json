@@ -1,0 +1,256 @@
+{
+  "id": "qgd",
+  "name": "Queen's Gambit Declined",
+  "slot": "black_d4",
+  "rootPlan": "Claim your share of the center with a pawn, so they cannot take it all.",
+  "tree": [
+    {
+      "san": "d4",
+      "name": "Queen's Pawn Opening",
+      "idea": "White pushes the d-pawn two squares and grabs the center.",
+      "plan": "Claim your share of the center with a pawn, so they cannot take it all.",
+      "children": [
+        {
+          "san": "d5",
+          "idea": "Your pawn on d5 stands up to White's pawn on d4. It also opens a path for your light-squared bishop.",
+          "children": [
+            {
+              "san": "c4",
+              "name": "Queen's Gambit",
+              "idea": "White offers the c-pawn to pull your pawn on d5 away from the center.",
+              "plan": "Support your pawn on d5 with another pawn so your center stays strong.",
+              "children": [
+                {
+                  "san": "e6",
+                  "name": "Queen's Gambit Declined",
+                  "idea": "Your pawn on e6 supports d5, so your center stays strong. It also opens the path for your bishop on f8.",
+                  "children": [
+                    {
+                      "san": "Nc3",
+                      "idea": "White's knight comes out and adds pressure on your pawn on d5.",
+                      "plan": "Get a knight out that also guards your pawn on d5.",
+                      "children": [
+                        {
+                          "san": "Nf6",
+                          "idea": "Your knight guards d5 and helps clear the way for your king. Next, get your dark-squared bishop out so your king can get safe.",
+                          "children": [
+                            {
+                              "san": "Bg5",
+                              "idea": "White's bishop pins your knight on f6 to your queen on d8.",
+                              "plan": "Break the pin, then get your king safe.",
+                              "children": [
+                                {
+                                  "san": "Be7",
+                                  "idea": "Your bishop on e7 blocks the pin, so your knight on f6 is no longer pinned. Next, get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "Nf3",
+                              "idea": "White brings out another knight.",
+                              "plan": "Get your dark-squared bishop out so your king can get safe soon.",
+                              "children": [
+                                {
+                                  "san": "Be7",
+                                  "idea": "Your bishop on e7 is out and no longer in your king's way. Next, get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "cxd5",
+                              "idea": "White's c-pawn captures your d5 pawn.",
+                              "plan": "Win the pawn back in the way that keeps a pawn in the center.",
+                              "children": [
+                                {
+                                  "san": "exd5",
+                                  "idea": "Your pawn on d5 still holds the center, and your bishop on c8 now has an open path. Next, get your dark-squared bishop out and your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "Nf3",
+                      "idea": "White's knight comes out toward the center.",
+                      "plan": "Get a knight out that also guards your pawn on d5.",
+                      "children": [
+                        {
+                          "san": "Nf6",
+                          "idea": "Your knight guards d5 and helps clear the way for your king. Next, get your dark-squared bishop out so your king can get safe.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Nf3",
+              "idea": "White's knight comes out first, before any more pawn pushes.",
+              "plan": "Get your own knight out toward the center.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight comes out toward the center and helps guard d5. Next, keep your center strong, then get your bishops out and your king safe.",
+                  "children": [
+                    {
+                      "san": "c4",
+                      "idea": "White's c-pawn attacks your pawn on d5.",
+                      "plan": "Support your pawn on d5 with another pawn so your center stays strong.",
+                      "children": [
+                        {
+                          "san": "e6",
+                          "name": "Queen's Gambit Declined",
+                          "idea": "Your pawn on e6 supports d5, so your center stays strong. It also opens the path for your bishop on f8.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Bf4",
+              "name": "London System",
+              "idea": "White brings the dark-squared bishop out early.",
+              "plan": "Stay calm and solid: get a knight out toward the center.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight develops and helps guard d5. Next, keep your center strong and get your pieces out.",
+                  "children": [
+                    {
+                      "san": "e3",
+                      "idea": "White builds a solid pawn chain.",
+                      "plan": "Support your pawn on d5 with another pawn, and open a path for your dark-squared bishop.",
+                      "children": [
+                        {
+                          "san": "e6",
+                          "idea": "Your pawns on d5 and e6 form a strong wall. Next, get your bishop out, get your king safe, and later use a pawn to challenge White's center.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            }
+          ],
+          "main": true
+        }
+      ]
+    }
+  ],
+  "intro": [
+    {
+      "title": "What the Queen's Gambit Declined is for",
+      "text": "You answer 1.d4 with a pawn in the center and keep it there. When White offers a pawn to pull yours away, you say no: you support it with another pawn."
+    },
+    {
+      "title": "The setup to aim for",
+      "text": "This is the position after four moves each. Rings mark your pawns on d5 and e6, your knight on f6 and your bishop on e7. The arrows show your pawn and knight guarding d5.",
+      "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 4 5",
+      "arrows": [
+        {
+          "from": "e6",
+          "to": "d5"
+        },
+        {
+          "from": "f6",
+          "to": "d5"
+        }
+      ],
+      "rings": [
+        "d5",
+        "e6",
+        "f6",
+        "e7"
+      ]
+    },
+    {
+      "title": "What to watch for",
+      "text": "Your pawn on e6 shuts in your light-squared bishop for a while. That is fine: get your king safe first and free that bishop later. Watch for White's bishop pinning your knight to your queen."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "first-moves",
+      "title": "The first moves",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "e6",
+        "Nc3",
+        "Nf6",
+        "Nf3",
+        "Be7"
+      ],
+      "prompts": {
+        "1": "Stand up to White's pawn with the pawn in front of your queen.",
+        "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
+        "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8.",
+        "7": "Get your dark-squared bishop out to the square right next to your king, so your king can get safe next."
+      },
+      "summary": "Your pawns on d5 and e6 hold the center, your knight on f6 guards d5, and your bishop on e7 has cleared the way for your king. Next, get your king safe."
+    },
+    {
+      "id": "main-line",
+      "title": "When White's bishop pins your knight",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "e6",
+        "Nc3",
+        "Nf6",
+        "Bg5",
+        "Be7"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
+        "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
+        "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8.",
+        "7": "Block the pin with your dark-squared bishop. That also clears the way for your king to get safe."
+      },
+      "summary": "Your bishop on e7 blocks the pin, so your knight on f6 is no longer pinned to your queen. That is the same setup as in the first chapter, so next get your king safe."
+    },
+    {
+      "id": "exchange",
+      "title": "When White trades pawns in the center",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "e6",
+        "Nc3",
+        "Nf6",
+        "cxd5",
+        "exd5"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
+        "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
+        "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8."
+      },
+      "summary": "Your pawn on d5 still holds the center, and your bishop on c8 now has an open path. Next, get your other bishop out and your king safe."
+    }
+  ]
+}

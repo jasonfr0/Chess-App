@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Chessboard, type Arrow as BoardArrow } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Arrow, CoachMessage } from '../coach/coach';
 import { attackMap } from '../coach/attacks';
 import { SUGGEST_LINES_OFF } from '../profile/attackLines';
 import type { Color, GameMode } from '../types';
+import { openingById } from '../openings/registry';
 import { CoachPanel } from './CoachPanel';
 import { TeachPanel } from './TeachPanel';
 import { HistoryBar, ViewingCard, viewingLabel, viewingStatus } from './HistoryBar';
@@ -13,17 +14,20 @@ import { MistakeCard } from './MistakeCard';
 import { PromotionPicker } from './PromotionPicker';
 import { RecapCard } from './RecapCard';
 import { levelAt, useGame, type GameDeps, type Phase } from './useGame';
+import { TARGET, useTapToMove } from './useTapToMove';
 
 interface Props extends GameDeps {
   /** No key, or Claude's last attempt failed. */
   coachOffline: boolean;
+  /** A practice game to start (Openings page): started once per new `n`, replacing any game on the board. */
+  practiceStart?: { id: string; n: number } | null;
+  /** Told the phase whenever it changes (App asks before ending a game in progress). */
+  onPhase?: (phase: Phase) => void;
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const ARROW_COLORS: Record<Arrow['color'], string> = { green: '#1f9d55', red: '#d9302c', blue: '#2f6fd6' };
-const SELECTED: CSSProperties = { backgroundColor: 'rgba(255, 213, 0, 0.55)' };
-const TARGET: CSSProperties = { backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.3) 22%, transparent 24%)' };
-const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(255, 213, 0, 0.3)' };
+export const ARROW_COLORS: Record<Arrow['color'], string> = { green: '#1f9d55', red: '#d9302c', blue: '#2f6fd6' };
+export const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(255, 213, 0, 0.3)' };
 const CHECK: CSSProperties = { backgroundColor: 'rgba(217, 48, 44, 0.75)' };
 const RING: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(242, 194, 0, 0.95)' };
 /** Low opacity so pieces stay readable; an image layer so it sits over the last-move colour. */
@@ -100,18 +104,20 @@ function teachArrows(mistake: CoachMessage | null, now: CoachMessage | null): Ar
 }
 
 export const TEACH_LABEL = "Teaching game · doesn't count toward your level";
+/** A practice game's label: the teaching label with the opening's name. */
+export const practiceLabel = (openingName: string) => `Teaching game · ${openingName} · doesn't count toward your level`;
 export const TEACH_NOTE = "The coach shows you good moves before you play. These games don't count toward your level.";
 const GAME_TYPES: { mode: GameMode; label: string }[] = [{ mode: 'play', label: 'Play' }, { mode: 'teach', label: 'Play to learn' }];
 
 const toBoard = (arrows: Arrow[]): BoardArrow[] =>
   arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: ARROW_COLORS[a.color] }));
 
-export function GameScreen({ coachOffline, ...deps }: Props) {
+export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Props) {
   const [view, actions] = useGame(deps);
-  const [selected, setSelected] = useState<string | null>(null);
   const [gameType, setGameType] = useState<GameMode>('play');
   const { game, phase, watching, viewPly } = view;
   const teaching = view.mode === 'teach';
+  const practiceOpening = view.practice ? openingById(view.practice) : undefined;
   const fen = game?.fen();
   const history = game?.history() ?? [];
   const viewing = viewPly !== null && viewPly >= -1 && viewPly < history.length && history.length > 0;
@@ -120,6 +126,21 @@ export function GameScreen({ coachOffline, ...deps }: Props) {
   const boardFen = watchPly?.fen ?? (viewing ? (viewPly < 0 ? history[0].fenBefore : history[viewPly].fenAfter) : fen);
   const live = !viewing && !watchPly;
   const canMove = live && phase === 'user' && !!game?.isUserTurn() && !view.promotion;
+
+  const tap = useTapToMove(
+    game?.userColor ?? null, canMove,
+    (from) => game?.legalMovesFrom(from).map((m) => m.slice(2, 4)) ?? [],
+    (from, to) => { tryMove(from, to); },
+  );
+
+  useEffect(() => { onPhase?.(phase); }, [phase]);
+  // Once the resume check is done, each new practice request starts its game once.
+  const practiceStarted = useRef(0);
+  useEffect(() => {
+    if (!practiceStart || phase === 'loading' || practiceStarted.current === practiceStart.n) return;
+    practiceStarted.current = practiceStart.n;
+    actions.start('w', 'teach', practiceStart.id);
+  }, [practiceStart?.n, phase]);
 
   const level = useMemo(
     () => (game ? levelAt(game, deps.profile, deps.settings) : deps.profile.levels.opening),
@@ -156,30 +177,17 @@ export function GameScreen({ coachOffline, ...deps }: Props) {
     squareStyles[last.uci.slice(0, 2)] = LAST_MOVE;
     squareStyles[last.uci.slice(2, 4)] = LAST_MOVE;
   }
-  if (selected && game && canMove) {
-    squareStyles[selected] = SELECTED;
-    for (const m of game.legalMovesFrom(selected)) squareStyles[m.slice(2, 4)] = TARGET;
-  }
+  Object.assign(squareStyles, tap.selectionStyles);
   // Selection targets stay on top of the attack tint; the check colour wins over the last-move colour.
   for (const [sq, style] of Object.entries(deco.squareStyles)) {
     squareStyles[sq] = squareStyles[sq] === TARGET ? layer(style, TARGET) : layer(squareStyles[sq], style);
   }
 
   const tryMove = (from: string, to: string): boolean => {
-    setSelected(null);
+    tap.clear();
     return actions.userMove(from + to);
   };
-
-  const onSquareClick = ({ square, piece }: { square: string; piece: { pieceType: string } | null }) => {
-    if (!game || !canMove) return;
-    const mine = piece !== null && piece.pieceType[0] === game.userColor;
-    if (selected && selected !== square && !mine) {
-      if (game.legalMovesFrom(selected).some((m) => m.slice(2, 4) === square)) tryMove(selected, square);
-      else setSelected(null);
-      return;
-    }
-    setSelected(mine && selected !== square ? square : null);
-  };
+  const onSquareClick = tap.onSquareClick;
 
   const userColor: Color = game?.userColor ?? 'w';
   const opponentColor: Color = userColor === 'w' ? 'b' : 'w';
@@ -193,7 +201,7 @@ export function GameScreen({ coachOffline, ...deps }: Props) {
 
   return (
     <div className="game">
-      {teaching && game && <p className="teach-label">{TEACH_LABEL}</p>}
+      {teaching && game && <p className="teach-label">{practiceOpening ? practiceLabel(practiceOpening.name) : TEACH_LABEL}</p>}
       {clockRow(opponentColor, 'Opponent')}
       <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
         data-squares={deco.marks.join(' ')}

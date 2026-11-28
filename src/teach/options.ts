@@ -1,14 +1,18 @@
 import { Chess } from 'chess.js';
 import type { Analysis, Area, Color, EngineLine } from '../types';
-import { bookReplies, lookup } from '../openings/repertoire';
+import { bookReplies, lookup, teachLookup } from '../openings/repertoire';
 import type { RepertoireNode } from '../openings/repertoire';
+import { nameAt } from '../openings/names';
+import type { NameTable } from '../openings/names';
+import { openingNote } from './naming';
 import { deriveReasons, reasonText } from '../coach/reasons';
 import type { Reasons } from '../coach/reasons';
 import { lineScore } from '../coach/classify';
 import { uciLineToSan } from '../coach/facts';
 import type { WatchPly } from '../coach/watch';
 
-export interface TeachOption { uci: string; san: string; reason: string; watch: WatchPly[] | null }
+/** `note`: which opening the move reaches, or that it transposes (shown after the reason); absent when there is nothing new to say. */
+export interface TeachOption { uci: string; san: string; reason: string; watch: WatchPly[] | null; note?: string }
 
 /** Out of book, a line is an option when it is at most this much worse than the best line. */
 export const OPTION_MARGIN_CP = 50;
@@ -63,9 +67,27 @@ type Input = {
   fen: string; userColor: Color; sanHistory: string[]; area: Area; analysis: Analysis | null;
   /** The game began from a custom position: its moves are never the repertoire's, whatever they are. */
   customStart?: boolean;
+  /** The bundled name table; null (or absent) until it has loaded, and then no option gets a note. */
+  names?: NameTable | null;
+  /** The families the game was already in: the repertoire's and the table's names for the latest named position. */
+  familiesBefore?: readonly string[];
 };
 
 const NONE: TeachChoice = { inBook: false, options: [], bestReasons: null };
+
+/** Input plus whether the game's moves, played from the standard start, reach `fen` (so the position can be recognised). */
+type Ctx = Input & { fromStart: boolean };
+
+/** True when `sanHistory` played from the standard start reaches `fen` (move counters aside). */
+function reachesFen(sanHistory: string[], fen: string): boolean {
+  const chess = new Chess();
+  try {
+    for (const san of sanHistory) chess.move(san);
+  } catch {
+    return false;
+  }
+  return chess.fen().split(' ').slice(0, 4).join(' ') === fen.split(' ').slice(0, 4).join(' ');
+}
 
 function toMove(fen: string): Color | null {
   try {
@@ -99,8 +121,38 @@ function bookContinuation(fen: string, node: RepertoireNode): string[] {
   return out;
 }
 
-function bookChoice(input: Input, nodes: RepertoireNode[]): TeachChoice {
-  const { fen, userColor, sanHistory, area, analysis } = input;
+/**
+ * The opening note for the option `san`. `node`: the book node it plays (book options), else null.
+ * A book option continues the tree from where the game is, so only an engine option can get back into
+ * the repertoire by a different move order.
+ */
+function noteFor(input: Ctx, san: string, uci: string, node: RepertoireNode | null): string | undefined {
+  const { names, fromStart, fen, userColor, sanHistory, familiesBefore = [] } = input;
+  if (!names || !fromStart) return undefined;
+  const chess = new Chess(fen);
+  chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  const after = chess.fen();
+  const gameMoves = [...sanHistory, san];
+  const table = nameAt(names, after);
+  let repertoireName: string | null = null;
+  let backToRepertoire: { name: string | null } | null = null;
+  if (node) {
+    // Inside the tree the repertoire names the position: only a node with a name of its own says anything.
+    if (!node.name) return undefined;
+    repertoireName = node.name;
+  } else {
+    const tree = teachLookup(userColor, gameMoves, after);
+    if (tree) {
+      if (!tree.transposed) return undefined;
+      // Only a name on the user's own moves is "your" opening; the opponent's lines are never called that.
+      backToRepertoire = { name: tree.ownLineName || null };
+    }
+  }
+  return openingNote({ familiesBefore, repertoireName, table, gameMoves, backToRepertoire }) ?? undefined;
+}
+
+function bookChoice(input: Ctx, nodes: RepertoireNode[], path: string[]): TeachChoice {
+  const { fen, userColor, area, analysis } = input;
   const ordered = [...nodes.filter((n) => n.main), ...nodes.filter((n) => !n.main)];
   const options: TeachOption[] = [];
   let bestReasons: Reasons | null = null;
@@ -109,19 +161,20 @@ function bookChoice(input: Input, nodes: RepertoireNode[]): TeachChoice {
     const uci = sanToUci(new Chess(fen), node.san);
     if (!uci || options.some((o) => o.uci === uci)) continue;
     const line = analysis?.lines.find((l) => l.uci[0] === uci)?.uci;
-    const reasons = deriveReasons(fen, uci, { book: lookup(userColor, [...sanHistory, node.san]), area, line });
+    const reasons = deriveReasons(fen, uci, { book: lookup(userColor, [...path, node.san]), area, line });
     // The position text already names the opening: the reason is the line's own idea.
     const reason = node.idea;
     const watch = (line && previewLine(fen, line)) || previewLine(fen, bookContinuation(fen, node));
     if (options.length === 0) bestReasons = reasons;
-    options.push({ uci, san: node.san, reason, watch });
+    const note = noteFor(input, node.san, uci, node);
+    options.push({ uci, san: node.san, reason, watch, ...(note ? { note } : {}) });
   }
   return { inBook: true, options, bestReasons: options.length > 0 ? bestReasons : null };
 }
 
 const isUserMate = (l: EngineLine) => l.mate !== null && l.mate > 0;
 
-function engineChoice(input: Input, analysis: Analysis): TeachChoice {
+function engineChoice(input: Ctx, analysis: Analysis): TeachChoice {
   const { fen, area } = input;
   const best = analysis.lines[0];
   if (!best) return NONE;
@@ -142,7 +195,8 @@ function engineChoice(input: Input, analysis: Analysis): TeachChoice {
     const first = options.length === 0;
     if (text === null && !first) continue;
     if (first) bestReasons = reasons;
-    options.push({ uci, san, reason: text ?? NO_REASON, watch: previewLine(fen, line.uci) });
+    const note = noteFor(input, san, uci, null);
+    options.push({ uci, san, reason: text ?? NO_REASON, watch: previewLine(fen, line.uci), ...(note ? { note } : {}) });
   }
   return { inBook: false, options, bestReasons };
 }
@@ -150,15 +204,20 @@ function engineChoice(input: Input, analysis: Analysis): TeachChoice {
 /**
  * `analysis` null = the engine gave nothing: book options still work; out of book returns no options.
  * A position counts as in book only when the game began from the standard start and at least one
- * repertoire move is legal in it.
+ * repertoire move is legal in it. The book is found by move order, else by position (a transposition),
+ * and then followed along the tree's own path.
  */
 export function teachOptions(input: Input): TeachChoice {
   if (toMove(input.fen) !== input.userColor) return NONE;
-  const nodes = input.customStart ? [] : bookReplies(input.userColor, input.sanHistory);
-  if (nodes.length > 0) {
-    const book = bookChoice(input, nodes);
+  const ctx: Ctx = { ...input, fromStart: !input.customStart && reachesFen(input.sanHistory, input.fen) };
+  const { userColor, sanHistory, fen } = input;
+  // Position-based recognition needs the real game from the standard start; otherwise go by move order.
+  const path = input.customStart ? null : ctx.fromStart ? (teachLookup(userColor, sanHistory, fen)?.path ?? sanHistory) : sanHistory;
+  const nodes = path ? bookReplies(userColor, path) : [];
+  if (path && nodes.length > 0) {
+    const book = bookChoice(ctx, nodes, path);
     // No listed move is legal here (a custom start position): this is not the repertoire's position.
     if (book.options.length > 0) return book;
   }
-  return input.analysis ? engineChoice(input, input.analysis) : NONE;
+  return input.analysis ? engineChoice(ctx, input.analysis) : NONE;
 }

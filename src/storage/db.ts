@@ -3,6 +3,7 @@ import { z } from 'zod/v4';
 import type { Area, CoachLevel, Color, GameMode, GameResult, ProfileData, Theme } from '../types';
 import type { Verdict } from '../coach/classify';
 import { MODEL_IDS, type ModelId } from '../coach/claude';
+import type { Selection } from '../openings/types';
 
 export interface Settings {
   apiKey: string;
@@ -11,6 +12,8 @@ export interface Settings {
   clockMinutes: number | null;
   opponentRating: number;
   attackLines: boolean;
+  /** The opening chosen per slot; absent = the defaults. Ids are normalised where used. */
+  repertoire?: Selection;
 }
 export const DEFAULT_SETTINGS: Settings = {
   apiKey: '', model: 'claude-sonnet-5-5', levelOverride: {}, clockMinutes: null, opponentRating: 600, attackLines: false,
@@ -23,6 +26,10 @@ export interface SavedGame {
   attackLinesMoves?: number; userMoves?: number;
   /** absent = 'play' */
   mode?: GameMode;
+  /** The openings this game was started with; absent in older games (= the defaults). */
+  selection?: Selection;
+  /** A practice game: the id of the opening the opponent stays in (absent = not a practice game). */
+  practice?: string;
 }
 
 export interface Db {
@@ -61,6 +68,9 @@ export function defaultProfile(): ProfileData {
 
 const areaEnum = z.enum(['opening', 'middlegame', 'endgame']);
 const levelEnum = z.enum(['full', 'guided', 'light', 'solo']);
+// Any string id is accepted: an unknown one (say, from a newer version) falls back to the default when used,
+// and so does a missing slot (normalizeSelection fills it).
+const selectionSchema = z.object({ white: z.string().optional(), black_e4: z.string().optional(), black_d4: z.string().optional() });
 const settingsSchema = z.object({
   apiKey: z.string().optional(),
   model: z.enum(MODEL_IDS),
@@ -68,6 +78,7 @@ const settingsSchema = z.object({
   clockMinutes: z.number().nullable(),
   opponentRating: z.number(),
   attackLines: z.boolean().optional(), // newer field; older backups lack it
+  repertoire: selectionSchema.optional(),
 });
 const gameSchema = z.object({
   id: z.string(),
@@ -78,6 +89,8 @@ const gameSchema = z.object({
   attackLinesMoves: z.number().optional(),
   userMoves: z.number().optional(),
   mode: z.enum(['play', 'teach']).optional(),
+  selection: selectionSchema.optional(),
+  practice: z.string().optional(),
   result: z.object({
     winner: z.enum(['w', 'b']).nullable(),
     reason: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_move', 'insufficient', 'resign', 'timeout']),
@@ -110,6 +123,7 @@ const profileSchema = z.looseObject({
   levels: z.record(areaEnum, levelEnum),
   levelChangedAt: z.partialRecord(areaEnum, z.number()).optional(),
   teaching: teachingSchema.optional(),
+  lessons: z.record(z.string(), z.object({ done: z.array(z.string()), finishedAt: z.number().optional() })).optional(),
   version: z.number().optional(), // absent in older backups
 });
 const backupSchema = z.object({
