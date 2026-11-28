@@ -1,0 +1,180 @@
+{
+  "id": "slav",
+  "name": "Slav Defense",
+  "slot": "black_d4",
+  "rootPlan": "Claim your share of the center with a pawn, so they cannot take it all.",
+  "tree": [
+    {
+      "san": "d4",
+      "name": "Queen's Pawn Game",
+      "idea": "White pushes the d-pawn two squares and grabs the center.",
+      "plan": "Claim your share of the center with a pawn, so they cannot take it all.",
+      "children": [
+        {
+          "san": "d5",
+          "idea": "Your pawn on d5 stands up to White's pawn on d4. It also opens a path for your light-squared bishop.",
+          "children": [
+            {
+              "san": "c4",
+              "name": "Queen's Gambit",
+              "idea": "White offers the c-pawn to pull your pawn on d5 away from the center.",
+              "plan": "Support your pawn on d5 with a pawn, and keep the path open for your light-squared bishop.",
+              "children": [
+                {
+                  "san": "c6",
+                  "name": "Slav Defense",
+                  "idea": "Your pawn on c6 supports d5, and your light-squared bishop can still come out. This is the main idea of the Slav Defense.",
+                  "children": [
+                    {
+                      "san": "Nf3",
+                      "idea": "White's knight comes out toward the center.",
+                      "plan": "Get a knight out that also guards your pawn on d5.",
+                      "children": [
+                        {
+                          "san": "Nf6",
+                          "idea": "Your knight guards d5 and watches the center. Next, keep your pawns solid and get your light-squared bishop out.",
+                          "children": [
+                            {
+                              "san": "Nc3",
+                              "idea": "White brings out the other knight and adds pressure on d5.",
+                              "plan": "Grab the pawn White is offering. White will need time to win it back.",
+                              "children": [
+                                {
+                                  "san": "dxc4",
+                                  "idea": "Your d-pawn captures White's c4 pawn. While White spends moves winning it back, you get your pieces out.",
+                                  "children": [
+                                    {
+                                      "san": "a4",
+                                      "idea": "White's pawn on a4 stops you from holding your extra pawn with your b-pawn.",
+                                      "plan": "Get your light-squared bishop out now, before your e-pawn moves.",
+                                      "children": [
+                                        {
+                                          "san": "Bf5",
+                                          "name": "Slav Defense: Czech Variation",
+                                          "idea": "Your bishop on f5 is outside your pawns, so it will not get stuck. Next, build a solid wall with your pawns.",
+                                          "children": [
+                                            {
+                                              "san": "e3",
+                                              "idea": "White opens a path for the bishop on f1 to win back the pawn.",
+                                              "plan": "Make your pawn wall solid and open a path for your dark-squared bishop.",
+                                              "children": [
+                                                {
+                                                  "san": "e6",
+                                                  "idea": "Your pawn on e6 opens a path for your bishop on f8, and your bishop on f5 is already outside. Next, get your king safe.",
+                                                  "children": [],
+                                                  "main": true
+                                                }
+                                              ]
+                                            }
+                                          ],
+                                          "main": true
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "e3",
+                              "name": "Slav Defense: Quiet Variation",
+                              "idea": "White builds a solid pawn wall but shuts in the bishop on c1.",
+                              "plan": "Get your light-squared bishop out now, before your e-pawn moves.",
+                              "children": [
+                                {
+                                  "san": "Bf5",
+                                  "idea": "Your bishop on f5 is outside your pawns, so it will not get stuck. Next, build a solid wall with your pawns.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "cxd5",
+                      "name": "Slav Defense: Exchange Variation",
+                      "idea": "White's c-pawn captures your d5 pawn.",
+                      "plan": "Win the pawn back in the way that keeps a pawn in the center.",
+                      "children": [
+                        {
+                          "san": "cxd5",
+                          "idea": "Your pawn on d5 holds the center again. Next, get your knights out toward the center.",
+                          "children": [
+                            {
+                              "san": "Nc3",
+                              "idea": "White's knight comes out and adds pressure on d5.",
+                              "plan": "Get a knight out that also guards your pawn on d5.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight guards d5 and watches the center. Next, get your other knight and your bishops out.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Bf4",
+              "name": "London System",
+              "idea": "White brings the dark-squared bishop out early.",
+              "plan": "Stay calm and solid: get a knight out toward the center.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight comes out and helps guard d5. Next, keep your center strong and get your pieces out.",
+                  "children": [
+                    {
+                      "san": "e3",
+                      "idea": "White builds a solid pawn wall.",
+                      "plan": "Get your light-squared bishop out now, before your e-pawn moves.",
+                      "children": [
+                        {
+                          "san": "Bf5",
+                          "idea": "Your bishop on f5 is outside your pawns, so it will not get stuck, just like White's bishop. Next, build a solid wall with your pawns.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Nf3",
+              "idea": "White's knight comes out first, before any more pawn pushes.",
+              "plan": "Get your own knight out toward the center.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight comes out toward the center and helps guard d5. Next, get your light-squared bishop out before your e-pawn moves.",
+                  "children": [],
+                  "main": true
+                }
+              ]
+            }
+          ],
+          "main": true
+        }
+      ]
+    }
+  ],
+  "intro": [],
+  "chapters": []
+}

@@ -2,9 +2,14 @@ import type { Opening, Selection, Slot } from './types';
 import italian from './data/italian.json';
 import e5 from './data/e5.json';
 import qgd from './data/qgd.json';
+import london from './data/london.json';
+import caroKann from './data/caro-kann.json';
+import slav from './data/slav.json';
 
-/** Every bundled opening. */
-export const OPENINGS: Opening[] = [italian as Opening, e5 as Opening, qgd as Opening];
+/** Every bundled opening; the default for each slot comes first. */
+export const OPENINGS: Opening[] = [
+  italian as Opening, e5 as Opening, qgd as Opening, london as Opening, caroKann as Opening, slav as Opening,
+];
 
 const SLOTS: Slot[] = ['white', 'black_e4', 'black_d4'];
 

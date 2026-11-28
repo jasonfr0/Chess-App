@@ -1,0 +1,185 @@
+{
+  "id": "london",
+  "name": "London System",
+  "slot": "white",
+  "rootPlan": "Claim the center with a pawn, then build the same calm setup every game.",
+  "tree": [
+    {
+      "san": "d4",
+      "name": "Queen's Pawn Game",
+      "idea": "Your d-pawn grabs the center, and your queen guards it. It also opens a path for your dark-squared bishop.",
+      "children": [
+        {
+          "san": "d5",
+          "idea": "Black pushes the d-pawn two squares and claims the center too.",
+          "plan": "Get your dark-squared bishop out early, before your other pawns shut it in.",
+          "children": [
+            {
+              "san": "Bf4",
+              "name": "London System",
+              "idea": "Your bishop comes out before your e-pawn moves, so it will not get stuck behind your pawns. This bishop is the heart of the London System.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Black's knight comes out toward the center and guards the pawn on d5.",
+                  "plan": "Build a solid wall of pawns that also opens a path for your other bishop.",
+                  "children": [
+                    {
+                      "san": "e3",
+                      "idea": "Your pawn on e3 supports d4 and opens a path for your light-squared bishop. Your bishop on f4 is already outside the wall, so it is not shut in.",
+                      "children": [
+                        {
+                          "san": "e6",
+                          "idea": "Black builds a solid wall too and opens a path for the bishop on f8.",
+                          "plan": "Get a knight out toward the center, where it also guards your d-pawn.",
+                          "children": [
+                            {
+                              "san": "Nf3",
+                              "idea": "Your knight comes out toward the center and guards d4 and e5. It also clears the way for your king to get safe later.",
+                              "children": [
+                                {
+                                  "san": "Be7",
+                                  "idea": "Black's bishop comes out quietly and clears the way for Black's king to get safe.",
+                                  "plan": "Get your light-squared bishop out where it aims toward Black's king.",
+                                  "children": [
+                                    {
+                                      "san": "Bd3",
+                                      "idea": "Your bishop on d3 aims toward the corner where Black's king will go. It also clears the way for your own king.",
+                                      "children": [
+                                        {
+                                          "san": "O-O",
+                                          "idea": "Black's king is now safe in the corner.",
+                                          "plan": "Get your other knight out, but keep the path open for your c-pawn.",
+                                          "children": [
+                                            {
+                                              "san": "Nbd2",
+                                              "idea": "Your knight supports the center and does not block your c-pawn. Next, keep your center strong.",
+                                              "children": [
+                                                {
+                                                  "san": "c5",
+                                                  "idea": "Black's c-pawn attacks your pawn on d4.",
+                                                  "plan": "Support your pawn on d4 with another pawn so your center stays strong.",
+                                                  "children": [
+                                                    {
+                                                      "san": "c3",
+                                                      "idea": "Your pawn on c3 supports d4, so your center stays strong. Your pawns now make a solid wall.",
+                                                      "children": [
+                                                        {
+                                                          "san": "Nc6",
+                                                          "idea": "Black's knight comes out and adds pressure on d4.",
+                                                          "plan": "Your setup is ready. Get your king safe.",
+                                                          "children": [
+                                                            {
+                                                              "san": "O-O",
+                                                              "idea": "Your king is safe in the corner and your rook can join the game. Your London setup is complete.",
+                                                              "children": [],
+                                                              "main": true
+                                                            }
+                                                          ]
+                                                        }
+                                                      ],
+                                                      "main": true
+                                                    }
+                                                  ]
+                                                }
+                                              ],
+                                              "main": true
+                                            }
+                                          ]
+                                        }
+                                      ],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            }
+                          ]
+                        },
+                        {
+                          "san": "Bf5",
+                          "idea": "Black's bishop comes out before Black's e-pawn moves, just like yours did.",
+                          "plan": "Challenge that bishop with your own light-squared bishop.",
+                          "children": [
+                            {
+                              "san": "Bd3",
+                              "idea": "Your bishop on d3 stands up to Black's bishop on f5 and offers a trade. It also clears the way for your king to get safe.",
+                              "children": [
+                                {
+                                  "san": "Bxd3",
+                                  "idea": "Black trades bishops by taking yours.",
+                                  "plan": "Take back in the way that brings a new piece into the game.",
+                                  "children": [
+                                    {
+                                      "san": "Qxd3",
+                                      "idea": "Your queen takes back and joins the game. Next, get your knights out and your king safe.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            }
+                          ]
+                        }
+                      ],
+                      "main": true
+                    }
+                  ]
+                },
+                {
+                  "san": "c5",
+                  "idea": "Black's c-pawn attacks your pawn on d4 right away.",
+                  "plan": "Keep your center solid with a pawn, and open a path for your light-squared bishop.",
+                  "children": [
+                    {
+                      "san": "e3",
+                      "idea": "Your pawn on e3 supports d4 and opens a path for your light-squared bishop. Your center stays solid even if Black trades pawns.",
+                      "children": [],
+                      "main": true
+                    }
+                  ]
+                }
+              ],
+              "main": true
+            }
+          ]
+        },
+        {
+          "san": "Nf6",
+          "name": "Indian Defense",
+          "idea": "Black's knight comes out first and watches the center.",
+          "plan": "Get your dark-squared bishop out early, the same as in your usual setup.",
+          "children": [
+            {
+              "san": "Bf4",
+              "name": "London System",
+              "idea": "Your bishop comes out before your e-pawn moves, so it will not get stuck. You can use the same setup against almost any reply.",
+              "children": [
+                {
+                  "san": "g6",
+                  "idea": "Black makes room for the bishop on f8 to come out at the side and aim at the center.",
+                  "plan": "Build your solid wall of pawns and open a path for your other bishop.",
+                  "children": [
+                    {
+                      "san": "e3",
+                      "idea": "Your pawn on e3 supports d4 and opens a path for your light-squared bishop. Next, get your knight out and your king safe.",
+                      "children": [],
+                      "main": true
+                    }
+                  ]
+                }
+              ],
+              "main": true
+            }
+          ]
+        }
+      ],
+      "main": true
+    }
+  ],
+  "intro": [],
+  "chapters": []
+}

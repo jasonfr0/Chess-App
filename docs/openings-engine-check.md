@@ -48,3 +48,60 @@ Checked 32 moves, 0 failing (loss >= 150).
 real	0m13.236s
 user	0m12.638s
 ```
+
+## London System, Caro-Kann Defense, Slav Defense
+
+Date: 2026-11-28
+Command: `node scripts/check-openings-engine.mjs src/openings/data/london.json src/openings/data/caro-kann.json src/openings/data/slav.json`
+Engine: bundled Stockfish 19 lite-single, run under Node.js, depth 14, 3 lines.
+Rule: a taught move fails when it loses 150 centipawns or more against the engine's best.
+
+Result: 37 moves checked, 0 failing. Largest loss: 36 (8.O-O in the London main line, engine prefers Ne5).
+
+```
+# src/openings/data/london.json (london)
+ok    1.d4  best=e2e4  loss=17
+ok    1.d4 d5 2.Bf4  best=c2c4  loss=12
+ok    1.d4 d5 2.Bf4 Nf6 3.e3  best=e2e3  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3  best=b1d2  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3  best=c2c3  loss=5
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2  best=b1d2  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2 c5 7.c3  best=c2c3  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2 c5 7.c3 Nc6 8.O-O  best=f3e5  loss=36
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5 4.Bd3  best=c2c4  loss=11
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5 4.Bd3 Bxd3 5.Qxd3  best=c2d3  loss=1
+ok    1.d4 d5 2.Bf4 c5 3.e3  best=e2e3  loss=0
+ok    1.d4 Nf6 2.Bf4  best=c2c4  loss=7
+ok    1.d4 Nf6 2.Bf4 g6 3.e3  best=c2c4  loss=15
+# src/openings/data/caro-kann.json (caro-kann)
+ok    1.e4 c6  best=e7e5  loss=30
+ok    1.e4 c6 2.d4 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5  best=c6c5  loss=13
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5 4.Nf3 e6  best=e7e6  loss=0
+ok    1.e4 c6 2.d4 d5 3.exd5 cxd5  best=c6d5  loss=0
+ok    1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Bd3 Nc6  best=b8c6  loss=0
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4  best=d5e4  loss=0
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5  best=g8f6  loss=11
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6  best=f5g6  loss=0
+ok    1.e4 c6 2.Nf3 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.Nc3 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.Nc3 d5 3.Nf3 Bg4  best=d5e4  loss=4
+# src/openings/data/slav.json (slav)
+ok    1.d4 d5  best=g8f6  loss=4
+ok    1.d4 d5 2.c4 c6  best=e7e6  loss=2
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6  best=g8f6  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4  best=d5c4  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.a4 Bf5  best=c8f5  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.a4 Bf5 6.e3 e6  best=f5g6  loss=2
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.e3 Bf5  best=c8f5  loss=0
+ok    1.d4 d5 2.c4 c6 3.cxd5 cxd5  best=c6d5  loss=0
+ok    1.d4 d5 2.c4 c6 3.cxd5 cxd5 4.Nc3 Nf6  best=e7e6  loss=7
+ok    1.d4 d5 2.Bf4 Nf6  best=c7c5  loss=2
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5  best=c7c5  loss=0
+ok    1.d4 d5 2.Nf3 Nf6  best=e7e6  loss=2
+
+Checked 37 moves, 0 failing (loss >= 150).
+
+real	0m18.610s
+user	0m18.600s
+```

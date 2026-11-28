@@ -1,0 +1,179 @@
+{
+  "id": "caro-kann",
+  "name": "Caro-Kann Defense",
+  "slot": "black_e4",
+  "rootPlan": "Prepare a safe way to challenge White's pawn on e4.",
+  "tree": [
+    {
+      "san": "e4",
+      "name": "King's Pawn Game",
+      "idea": "White pushes the e-pawn two squares and grabs the center.",
+      "plan": "Prepare a safe way to challenge White's pawn on e4.",
+      "children": [
+        {
+          "san": "c6",
+          "name": "Caro-Kann Defense",
+          "idea": "Your pawn on c6 gets ready to support a pawn in the center. Next, challenge White's pawn on e4.",
+          "children": [
+            {
+              "san": "d4",
+              "idea": "White makes the center bigger with a second pawn.",
+              "plan": "Challenge White's pawn on e4 with a pawn that is already supported.",
+              "children": [
+                {
+                  "san": "d5",
+                  "idea": "Your pawn on d5 attacks e4, and your pawn on c6 supports it. This is the main idea of the Caro-Kann.",
+                  "children": [
+                    {
+                      "san": "e5",
+                      "name": "Caro-Kann Defense: Advance Variation",
+                      "idea": "White's pawn pushes past yours and takes more room.",
+                      "plan": "Get your light-squared bishop out now, before your other pawns shut it in.",
+                      "children": [
+                        {
+                          "san": "Bf5",
+                          "idea": "Your bishop on f5 is outside your pawns, so it will not get stuck behind them. Next, build a solid wall with your pawns.",
+                          "children": [
+                            {
+                              "san": "Nf3",
+                              "idea": "White's knight comes out toward the center.",
+                              "plan": "Make your pawn wall solid and open a path for your dark-squared bishop.",
+                              "children": [
+                                {
+                                  "san": "e6",
+                                  "idea": "Your pawns on d5 and e6 make a strong wall, and your bishop on f8 can come out. Next, get your knights out and attack White's center with a pawn.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "exd5",
+                      "name": "Caro-Kann Defense: Exchange Variation",
+                      "idea": "White's e-pawn captures your d5 pawn.",
+                      "plan": "Win the pawn back in the way that keeps a pawn in the center.",
+                      "children": [
+                        {
+                          "san": "cxd5",
+                          "idea": "Your pawn on d5 holds the center again. Next, get your pieces out, and bring your light-squared bishop out before your e-pawn moves.",
+                          "children": [
+                            {
+                              "san": "Bd3",
+                              "idea": "White's bishop comes out and aims toward your king's side of the board.",
+                              "plan": "Get a knight out that attacks White's pawn on d4.",
+                              "children": [
+                                {
+                                  "san": "Nc6",
+                                  "idea": "Your knight attacks White's pawn on d4 and watches the center. Next, get your other knight and your light-squared bishop out.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "Nc3",
+                      "idea": "White's knight comes out and guards the pawn on e4.",
+                      "plan": "Trade off White's pawn on e4, so White no longer has two pawns in the center.",
+                      "children": [
+                        {
+                          "san": "dxe4",
+                          "idea": "Your d-pawn captures White's e4 pawn. Now White has only one pawn in the center.",
+                          "children": [
+                            {
+                              "san": "Nxe4",
+                              "idea": "White's knight takes back and stands in the center.",
+                              "plan": "Get your light-squared bishop out and attack that knight with it.",
+                              "children": [
+                                {
+                                  "san": "Bf5",
+                                  "name": "Caro-Kann Defense: Classical Variation",
+                                  "idea": "Your bishop on f5 attacks the knight on e4, and it is outside your pawns. Next, keep your bishop safe if it is chased.",
+                                  "children": [
+                                    {
+                                      "san": "Ng3",
+                                      "idea": "White's knight attacks your bishop on f5.",
+                                      "plan": "Keep your bishop safe, and keep it aiming at White's side of the board.",
+                                      "children": [
+                                        {
+                                          "san": "Bg6",
+                                          "idea": "Your bishop on g6 is safe and still aims at White's side of the board. Next, build your pawn wall and get your knights out.",
+                                          "children": [],
+                                          "main": true
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Nf3",
+              "idea": "White's knight comes out first, before any more pawn pushes.",
+              "plan": "Challenge White's pawn on e4 with a pawn that is already supported.",
+              "children": [
+                {
+                  "san": "d5",
+                  "idea": "Your pawn on d5 attacks e4, and your pawn on c6 supports it. Next, get your light-squared bishop out before your e-pawn moves.",
+                  "children": [],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Nc3",
+              "idea": "White's knight comes out and guards the pawn on e4.",
+              "plan": "Challenge White's pawn on e4 with a pawn that is already supported.",
+              "children": [
+                {
+                  "san": "d5",
+                  "idea": "Your pawn on d5 attacks e4, and your pawn on c6 supports it. Next, get your pieces out toward the center.",
+                  "children": [
+                    {
+                      "san": "Nf3",
+                      "name": "Caro-Kann Defense: Two Knights Attack",
+                      "idea": "White brings out the other knight too.",
+                      "plan": "Get your light-squared bishop out where it attacks White's knight.",
+                      "children": [
+                        {
+                          "san": "Bg4",
+                          "idea": "Your bishop on g4 pins White's knight on f3 to the queen behind it. Next, keep your center strong and get your other pieces out.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            }
+          ],
+          "main": true
+        }
+      ]
+    }
+  ],
+  "intro": [],
+  "chapters": []
+}
