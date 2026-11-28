@@ -12,10 +12,7 @@ import { HistoryBar } from './HistoryBar';
 import { OpeningActions } from './OpeningActions';
 import { useTapToMove } from './useTapToMove';
 
-/**
- * How long each opponent move stays on its own before the next one (or the next question); after a
- * right move, also how long that move stays on its own before the reply.
- */
+/** How long the board waits before each opponent move is played. */
 export const OPPONENT_PAUSE_MS = 600;
 const START_FEN = new Chess().fen();
 
@@ -35,8 +32,9 @@ interface Props {
 }
 
 /**
- * Opponent moves already in `state` being shown one at a time: `steps[at]` is on the board, and -1
- * means the user's right move is still on its own. Input waits until the last one has had its pause.
+ * Opponent moves already in `state` being played one at a time, each after its pause: `steps[at]` is the
+ * last one on the board (-1: none yet). When the last one lands this ends, so its line, the next prompt
+ * and input all come with it.
  */
 interface Playing { steps: number[]; at: number }
 
@@ -77,7 +75,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(() => {
-      if (playing.at + 1 < playing.steps.length) setPlaying({ ...playing, at: playing.at + 1 });
+      if (playing.at + 2 < playing.steps.length) setPlaying({ ...playing, at: playing.at + 1 });
       else setPlaying(null);
     }, OPPONENT_PAUSE_MS);
     return () => clearTimeout(timer);
@@ -91,18 +89,18 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
       // A new chapter: the opponent's moves before its first question are played through.
       const before = chapterSteps(opening, n.chapterIndex).slice(0, n.stepIndex);
       const between = before.flatMap((step, i) => (step.by === 'opponent' ? [i] : []));
-      if (between.length > 0) setPlaying({ steps: between, at: 0 });
+      if (between.length > 0) setPlaying({ steps: between, at: -1 });
     }
   };
 
   // The last chapter step on the board (-1: none yet), and the plies for the history arrows.
-  const shownTo = playing ? (playing.at < 0 ? state.last! : playing.steps[playing.at])
+  const shownTo = playing ? (playing.at < 0 ? playing.steps[0] - 1 : playing.steps[playing.at])
     : state.phase === 'intro' ? -1
     : state.phase === 'move' ? state.stepIndex - 1
     : steps.length - 1;
   const plies = shownTo + 1;
   const viewing = viewPly !== null && !intro;
-  const liveFen = playing ? steps[shownTo].fenAfter : state.fen;
+  const liveFen = !playing ? state.fen : shownTo < 0 ? steps[0].fenBefore : steps[shownTo].fenAfter;
   const boardFen = viewing ? (viewPly < 0 ? steps[0].fenBefore : steps[viewPly].fenAfter) : liveFen;
   const canMove = !playing && !viewing && state.phase === 'move';
 
@@ -118,7 +116,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
     if (n === state) return false; // illegal, or a promotion (none are taught)
     commit(n);
     if (n.last === state.last) return false; // wrong: the board stays
-    // Right: the lesson has gone on. The move stays on its own, then the replies play one at a time.
+    // Right: the lesson has gone on. The replies play one at a time, each after its pause.
     const end = n.phase === 'move' ? n.stepIndex : steps.length;
     const replies: number[] = [];
     for (let i = n.last! + 1; i < end; i++) replies.push(i);

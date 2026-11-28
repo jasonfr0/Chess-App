@@ -65,7 +65,7 @@ test('runs a lesson chapter and plays it', async ({ page }) => {
     await expect(page.getByText(`✓ ${san}.`)).toBeVisible();
     await expect(next).toHaveCount(0);
     if (san !== white[white.length - 1]) {
-      // Black's reply plays by itself (600 ms pauses), then the next question appears under the last move.
+      // Black's reply plays by itself after a 600 ms pause, with the next question under the last move.
       await expect(page.getByText(/^They play /)).toBeVisible();
       await expect(page.locator('.coach-text p.prompt')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText(`✓ ${san}.`)).toBeVisible();

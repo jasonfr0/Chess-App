@@ -112,8 +112,6 @@ describe('LessonScreen', () => {
     const reply = steps0[firstUser + 1];
     const nextUser = steps0[firstUser + 2];
     drop(step.uci);
-    // The move on its own, then the reply.
-    wait();
     wait();
     expect(coach()).toHaveTextContent(nextUser.prompt!);
     expect(screen.getByRole('heading', { name: 'Your last move' })).toBeInTheDocument();
@@ -170,24 +168,28 @@ describe('LessonScreen', () => {
     const reply = steps0[firstUser + 1];
     expect(reply.by).toBe('opponent');
     drop(step.uci);
-    // The reply waits its pause, then plays by itself.
+    // The move stays on its own while the reply waits its pause; input waits too.
     expect(fen()).toBe(step.fenAfter);
     expect(coach()).not.toHaveTextContent('They play');
     expect(screen.queryByRole('heading', { name: 'Now' })).not.toBeInTheDocument();
-    wait();
-    expect(screen.getByRole('heading', { name: 'Now' })).toBeInTheDocument();
-    expect(fen()).toBe(reply.fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
     expect(board.options!.allowDragging).toBe(false);
     expect(nextButton()).not.toBeInTheDocument();
     const nextUser = steps0[firstUser + 2];
     expect(drop(nextUser.uci)).toBe(false);
     tap(nextUser.uci.slice(0, 2), 'wN');
     tap(nextUser.uci.slice(2, 4), null);
-    expect(fen()).toBe(reply.fenAfter);
+    expect(fen()).toBe(step.fenAfter);
     expect(coach()).not.toHaveTextContent(nextUser.prompt!);
-    wait();
+    wait(599);
+    expect(fen()).toBe(step.fenAfter);
+    expect(board.options!.allowDragging).toBe(false);
+    // The reply lands with its line and the next prompt, and input opens at once.
+    wait(1);
+    expect(fen()).toBe(reply.fenAfter);
+    expect(screen.getByRole('heading', { name: 'Now' })).toBeInTheDocument();
+    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
     expect(coach()).toHaveTextContent(nextUser.prompt!);
+    expect(nextButton()).not.toBeInTheDocument();
     expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
     expect(board.options!.allowDragging).toBe(true);
     expect(drop(nextUser.uci)).toBe(true);
@@ -279,14 +281,16 @@ describe('LessonScreen', () => {
     tap(nextUser.uci.slice(0, 2), 'wN');
     tap(nextUser.uci.slice(2, 4), null);
     expect(coach()).not.toHaveTextContent(`✓ ${nextUser.san}.`);
-    wait(500);
-    // The reply is on the board on its own; input still waits.
-    expect(fen()).toBe(nextUser.fenBefore);
+    wait(499);
     expect(drop(nextUser.uci)).toBe(false);
     expect(coach()).not.toHaveTextContent(nextUser.prompt!);
-    wait();
+    wait(1);
+    // The reply has landed: one step on, not two.
+    expect(fen()).toBe(nextUser.fenBefore);
     expect(coach()).toHaveTextContent(nextUser.prompt!);
+    expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
     expect(board.options!.allowDragging).toBe(true);
+    expect(drop(nextUser.uci)).toBe(true);
   });
 
   it('a Black lesson: the board faces Black and White\'s first move is played through', () => {
@@ -296,13 +300,15 @@ describe('LessonScreen', () => {
     setup(defaultProfile(), true, e5);
     expect(board.options!.boardOrientation).toBe('black');
     for (let i = 0; i < e5.intro.length; i++) click('Next');
-    // White's first move shows on its own, with its line, and input waits.
-    expect(fen()).toBe(steps[0].fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${steps[0].san}: ${steps[0].idea}`);
-    expect(coach()).not.toHaveTextContent(steps[1].prompt!);
+    // White's first move waits its pause, and input waits with it.
+    expect(fen()).toBe(steps[0].fenBefore);
+    expect(coach()).not.toHaveTextContent('They play');
     expect(board.options!.allowDragging).toBe(false);
     expect(drop(steps[1].uci)).toBe(false);
     wait();
+    // It lands with its line and the prompt together.
+    expect(fen()).toBe(steps[0].fenAfter);
+    expect(coach()).toHaveTextContent(`They play ${steps[0].san}: ${steps[0].idea}`);
     expect(coach()).toHaveTextContent(steps[1].prompt!);
     expect(board.options!.allowDragging).toBe(true);
     expect(drop(steps[1].uci)).toBe(true);
@@ -316,8 +322,6 @@ describe('LessonScreen', () => {
     wait();
     expect(fen()).toBe(reply.fenAfter);
     expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
-    expect(drop(steps[3].uci)).toBe(false);
-    wait();
     expect(coach()).toHaveTextContent(steps[3].prompt!);
     expect(coach()).toHaveTextContent(`✓ ${steps[1].san}.`);
     expect(drop(steps[3].uci)).toBe(true);
@@ -336,12 +340,13 @@ describe('LessonScreen', () => {
     click('Next chapter');
     const steps2 = chapterSteps(e5, 2);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 3 of ${e5.chapters.length}`);
-    expect(fen()).toBe(steps2[0].fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${steps2[0].san}: ${steps2[0].idea}`);
+    expect(fen()).toBe(steps2[0].fenBefore);
     expect(coach()).not.toHaveTextContent('✓');
+    expect(coach()).not.toHaveTextContent('They play');
     expect(board.options!.allowDragging).toBe(false);
     wait();
     expect(fen()).toBe(steps2[1].fenBefore);
+    expect(coach()).toHaveTextContent(`They play ${steps2[0].san}: ${steps2[0].idea}`);
     expect(coach()).toHaveTextContent(steps2[1].prompt!);
     expect(board.options!.allowDragging).toBe(true);
   });
