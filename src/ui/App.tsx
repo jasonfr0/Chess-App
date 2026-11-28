@@ -11,13 +11,19 @@ import { openDb, type Db, type Settings } from '../storage/db';
 import { modeFor } from '../teach/fade';
 import type { ProfileData } from '../types';
 import { GameScreen } from './GameScreen';
+import { OpeningsScreen } from './OpeningsScreen';
 import { PatternsScreen } from './PatternsScreen';
 import { SettingsScreen } from './SettingsScreen';
+import type { Phase } from './useGame';
 
-type Tab = 'play' | 'patterns' | 'settings';
+type Tab = 'play' | 'openings' | 'patterns' | 'settings';
 const TABS: { tab: Tab; label: string }[] = [
-  { tab: 'play', label: 'Play' }, { tab: 'patterns', label: 'My patterns' }, { tab: 'settings', label: 'Settings' },
+  { tab: 'play', label: 'Play' }, { tab: 'openings', label: 'Openings' },
+  { tab: 'patterns', label: 'My patterns' }, { tab: 'settings', label: 'Settings' },
 ];
+
+/** Phases in which a saved game is unfinished (loading: a saved game may be resuming). */
+const IN_PROGRESS: Phase[] = ['loading', 'user', 'checking', 'opponent', 'mistake'];
 
 /** Small seeded PRNG for reproducible opponent play (`?seed=`). */
 function mulberry32(seed: number): () => number {
@@ -46,6 +52,9 @@ export function App() {
   const [tab, setTab] = useState<Tab>('play');
   const [claudeFailed, setClaudeFailed] = useState(false);
   const [resetNotice, setResetNotice] = useState(false);
+  const [gamePhase, setGamePhase] = useState<Phase>('loading');
+  /** A practice game for the Play tab to start; `n` counts requests so each starts once. */
+  const [practiceStart, setPracticeStart] = useState<{ id: string; n: number } | null>(null);
 
   const settingsRef = useRef<Settings | null>(null);
   const profileRef = useRef<ProfileData | null>(null);
@@ -88,6 +97,13 @@ export function App() {
     return () => { cancelled = true; };
   }, []);
 
+  // With no game on the board, the setup screen reads the chosen openings: activate the setting
+  // whenever it changes. A game (in progress or just finished) keeps its own; New game comes back here.
+  const repertoireKey = JSON.stringify(settings?.repertoire ?? null);
+  useEffect(() => {
+    if (settings && gamePhase === 'setup') activateSelection(normalizeSelection(settings.repertoire));
+  }, [repertoireKey, gamePhase]);
+
   if (error) return <main className="app"><p className="card">Could not start: {error}</p></main>;
   if (!loaded || !settings || !profile) return <main className="app"><p className="status">Loading…</p></main>;
   const { db, engine, coach } = loaded;
@@ -106,6 +122,11 @@ export function App() {
   // The games count (for Claude's profile summary) only changes when a game starts or ends.
   const onGameListChanged = () => {
     db.listGames().then((g) => { gamesCount.current = playGames(g).length; }, () => {});
+  };
+
+  const onPractice = (id: string) => {
+    setPracticeStart((p) => ({ id, n: (p?.n ?? 0) + 1 }));
+    setTab('play');
   };
 
   return (
@@ -132,8 +153,15 @@ export function App() {
           db={db} engine={engine} coach={coach} profile={profile} settings={settings}
           onProfile={onProfile} onSettings={onSettings} onGameListChanged={onGameListChanged} rng={rng} startFen={startFen}
           coachOffline={!settings.apiKey || claudeFailed}
+          practiceStart={practiceStart} onPhase={setGamePhase}
         />
       </div>
+      {tab === 'openings' && (
+        <OpeningsScreen
+          settings={settings} profile={profile} onSettings={onSettings} onProfile={onProfile}
+          gameInProgress={IN_PROGRESS.includes(gamePhase)} onPractice={onPractice}
+        />
+      )}
       {tab === 'patterns' && <PatternsScreen profile={profile} />}
       {tab === 'settings' && (
         <SettingsScreen

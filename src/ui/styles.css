@@ -175,6 +175,27 @@ label { font-weight: 600; display: block; }
 .promotion-choices button { flex-direction: column; padding: 6px 2px; font-size: 13px; }
 .promotion-choices .glyph { font-size: 34px; line-height: 1; }
 
+/* Openings page and lessons */
+.openings h1, .lesson h1 { font-size: 20px; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.lesson h1 { font-size: 17px; }
+.opening-list { list-style: none; padding: 0; margin: 0; }
+.opening-row { padding: 8px 0; border-top: 1px solid var(--border); }
+.opening-row:first-child { border-top: none; padding-top: 0; }
+.opening-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.opening-name { font-weight: 700; flex: 1 1 auto; }
+.choice { color: var(--good); font-weight: 600; font-size: 14px; }
+.progress { color: var(--muted); font-size: 14px; }
+.opening-row .actions { margin-top: 6px; }
+.confirm { margin-top: 8px; padding: 8px 10px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; }
+.confirm .actions { margin-top: 6px; }
+.lesson .back { margin: 2px 0 0; }
+.lesson .card h2 { font-size: 16px; }
+.coach-text .prompt { font-weight: 600; }
+.coach-text .right { color: var(--good); font-weight: 700; }
+.coach-text .feedback { padding: 6px 10px; border-radius: 6px; background: var(--warn-bg); border-left: 4px solid var(--warn-border); }
+.coach-text .feedback.shown { border-left-color: var(--good); }
+.viewing-note { text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+
 /* Other screens */
 .row { display: flex; flex-direction: column; }
 .count { color: var(--muted); font-weight: 500; }
