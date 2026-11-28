@@ -70,6 +70,32 @@
                                           "main": true
                                         }
                                       ]
+                                    },
+                                    {
+                                      "san": "e3",
+                                      "idea": "White opens a path for the bishop on f1 to win back the pawn.",
+                                      "plan": "Hold on to your extra pawn by guarding it with another pawn.",
+                                      "children": [
+                                        {
+                                          "san": "b5",
+                                          "idea": "Your pawn on b5 guards your extra pawn on c4, so White cannot win it back easily. Next, get your other pieces out.",
+                                          "children": [],
+                                          "main": true
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "san": "e4",
+                                      "idea": "White builds a big center and opens a path for the bishop on f1 to win back the pawn.",
+                                      "plan": "Hold on to your extra pawn by guarding it with another pawn.",
+                                      "children": [
+                                        {
+                                          "san": "b5",
+                                          "idea": "Your pawn on b5 guards your extra pawn on c4. Next, keep your knight safe if White's pawns chase it.",
+                                          "children": [],
+                                          "main": true
+                                        }
+                                      ]
                                     }
                                   ],
                                   "main": true
@@ -91,6 +117,19 @@
                               ]
                             }
                           ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "Nc3",
+                      "idea": "White's knight comes out and adds pressure on d5.",
+                      "plan": "Get a knight out that also guards your pawn on d5.",
+                      "children": [
+                        {
+                          "san": "Nf6",
+                          "idea": "Your knight guards d5 and watches the center. Next, keep your pawns solid and get your light-squared bishop out.",
+                          "children": [],
                           "main": true
                         }
                       ]
@@ -163,7 +202,7 @@
               "children": [
                 {
                   "san": "Nf6",
-                  "idea": "Your knight comes out toward the center and helps guard d5. Next, get your light-squared bishop out before your e-pawn moves.",
+                  "idea": "Your knight comes out toward the center and helps guard d5. Next, keep your pawn on d5 well supported.",
                   "children": [],
                   "main": true
                 }

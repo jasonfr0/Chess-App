@@ -91,6 +91,19 @@
                                       "main": true
                                     }
                                   ]
+                                },
+                                {
+                                  "san": "Bd6",
+                                  "idea": "Black's bishop comes out and offers to trade itself for your bishop on f4.",
+                                  "plan": "Keep your dark-squared bishop out of the trade, but on the same long line.",
+                                  "children": [
+                                    {
+                                      "san": "Bg3",
+                                      "idea": "Your bishop on g3 dodges the trade and still watches the same long line. Your pawns on f2 and h2 guard it.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
                                 }
                               ],
                               "main": true
