@@ -135,10 +135,13 @@ bishop to its best square, aiming at f7.
 
 - A teaching game (piece 1) with the user's colour fixed by the slot, labelled with the opening:
   "Teaching game · Italian Game · doesn't count toward your level".
-- While the position is in that opening's tree, the opponent always plays a tree move, choosing
-  among the taught replies at random (main line weighted double, as today). As Black, the
-  opponent's first move is the slot's (1.e4 or 1.d4). Once out of the tree the opponent plays at
-  its normal strength.
+- **Steering follows the lesson's chapters, not the whole tree** *(builder's call)*. The "taught
+  replies" are the opponent moves on any chapter path of that opening. While the position is on a
+  chapter path, the opponent always plays a taught reply, chosen at random (main line weighted
+  double, as today). So an Italian Game practice game never becomes a Sicilian on move 1; the
+  tree's short answers to sidelines stay for ordinary games. As Black, the opponent's first move
+  is the slot's (1.e4 or 1.d4). Once off the chapter paths the opponent plays at its normal
+  strength. Every opening's chapters must therefore reach its named line; a test checks it.
 - The game uses the practised opening as its repertoire for the whole game, whether or not it is
   the user's current choice, and keeps it after a reload.
 - Counted and recorded exactly like any other teaching game.
@@ -155,6 +158,20 @@ For each shown option, in any teaching game, while a name is known:
   Queen's Gambit Declined by a different move order."
 - **Transposes between named openings**: when the bundled table names the resulting position after
   a different canonical move order than the game's: "This reaches the … by a different move order."
+
+**How names are compared** *(builder's call)*: an opening's family is the part of its name before
+any colon ("Italian Game: Giuoco Piano" → "Italian Game"). A note appears when the family changes,
+or when the move enters a variation that the repertoire data itself names. A position with no name
+of its own inherits the last name seen in the game. Repertoire names win over table names for the
+same position. A table name that fails the jargon check is cut back to its family; if that fails
+too, no name is shown.
+
+**How far position-based recognition reaches** *(builder's call)*: in teaching games (and only
+there), the coach's book lookup, the options, the "opening" topic, the plan and the after-move idea
+all go by the position, so after a transposition into the repertoire the following turns are
+coached as in-repertoire turns. When one position sits on two tree paths, the first in tree order
+(main line first) is used. Practice-game steering also goes by position. The opponent's book in
+ordinary games, and everything in Play mode, stay move-order based as today.
 
 After a transposition into the repertoire, the following turns are coached as in-repertoire turns
 (book options, ideas, plan). The "position" text likewise names the opening from the table when the
@@ -201,7 +218,10 @@ README.
   deliberate, listed exception.
 - A one-off engine check, run when content is written and recorded in the repo: no user move in any
   tree loses more than the app's mistake threshold against the engine's best at the analysis depth
-  the app uses. Any exception is fixed, not waived.
+  the app uses. Any exception is fixed, not waived. This applies to the three current openings
+  too: the check runs on them first, and if a current move fails, "never teach a mistake" wins over
+  "carried over unchanged" — the move is corrected, the affected tests are updated, and the change
+  is reported to the user.
 - All text passes `findJargon`. `plan` and prompt text name a goal, not a move or destination
   square, as today — except inside a lesson after a second wrong try, where the move is shown.
 
