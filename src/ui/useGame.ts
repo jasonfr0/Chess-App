@@ -6,7 +6,9 @@ import type { Engine } from '../engine/engine';
 import { GameState } from '../game/gameState';
 import { adjustOpponentRating, selectOpponentMove } from '../opponent/selectMove';
 import { areaOf } from '../coach/classify';
-import { lookup } from '../openings/repertoire';
+import { activateSelection, lookup } from '../openings/repertoire';
+import { normalizeSelection } from '../openings/registry';
+import type { Selection } from '../openings/types';
 import { levelFor, recordMove, recordTeachTheme } from '../profile/profile';
 import { levelChangeText, reviewLevels, suggestClock } from '../profile/weaning';
 import { suggestLinesOff } from '../profile/attackLines';
@@ -224,8 +226,11 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
 
   const gen = useRef(0); // bumped whenever in-flight work must be dropped
   /** Per game: user moves played, how many of them with attack lines on, and whether the latest one was. */
-  const meta = useRef<{ id: string; startedAt: number; verdicts: Verdict[]; userMoves: number; attackLinesMoves: number; lastWithLines: boolean }>(
-    { id: '', startedAt: 0, verdicts: [], userMoves: 0, attackLinesMoves: 0, lastWithLines: false },
+  const meta = useRef<{
+    id: string; startedAt: number; verdicts: Verdict[]; userMoves: number; attackLinesMoves: number; lastWithLines: boolean;
+    selection: Selection;
+  }>(
+    { id: '', startedAt: 0, verdicts: [], userMoves: 0, attackLinesMoves: 0, lastWithLines: false, selection: normalizeSelection(undefined) },
   );
 
   const teach = useRef<TeachGame>(newTeachGame(undefined));
@@ -237,10 +242,10 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
   const save = () => {
     const game = view.current.game;
     if (!game || d.current.startFen) return;
-    const { id, startedAt, verdicts, userMoves, attackLinesMoves } = meta.current;
+    const { id, startedAt, verdicts, userMoves, attackLinesMoves, selection } = meta.current;
     const record: SavedGame = {
       id, startedAt, userColor: game.userColor, moves: game.toJSON().moves, verdicts: [...verdicts],
-      result: view.current.result,
+      result: view.current.result, selection,
       // Teaching games track no move counts (they feed no suggestion).
       ...(teaching() ? { mode: 'teach' as const } : { userMoves, attackLinesMoves }),
     };
@@ -437,14 +442,17 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
 
   const load = (
     game: GameState, id: string, startedAt: number, verdicts: Verdict[],
-    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'mode'>,
+    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'mode' | 'selection'>,
   ) => {
     const mode = saved?.mode ?? 'play';
+    // The game's own openings (absent in older games = the defaults), before any coach or opponent call.
+    const selection = normalizeSelection(saved?.selection);
+    activateSelection(selection);
     d.current.coach.setMode(mode);
     teach.current = newTeachGame(profile.current.teaching);
     meta.current = {
       id, startedAt, verdicts: [...verdicts],
-      userMoves: saved?.userMoves ?? 0, attackLinesMoves: saved?.attackLinesMoves ?? 0, lastWithLines: false,
+      userMoves: saved?.userMoves ?? 0, attackLinesMoves: saved?.attackLinesMoves ?? 0, lastWithLines: false, selection,
     };
     const minutes = settings.current.clockMinutes;
     set({
@@ -512,13 +520,14 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       const game = new GameState(color, startFen);
       const id = `game-${Date.now()}`;
       const startedAt = Date.now();
+      const selection = normalizeSelection(settings.current.repertoire);
       if (!startFen) {
-        db.saveGame({ id, startedAt, userColor: color, moves: [], verdicts: [], result: null, ...(mode === 'teach' ? { mode } : {}) })
+        db.saveGame({ id, startedAt, userColor: color, moves: [], verdicts: [], result: null, selection, ...(mode === 'teach' ? { mode } : {}) })
           .then(() => db.setCurrentGame(id))
           .then(() => d.current.onGameListChanged?.())
           .catch(ignore);
       }
-      load(game, id, startedAt, [], { mode });
+      load(game, id, startedAt, [], { mode, selection });
     },
 
     userMove(uci) {

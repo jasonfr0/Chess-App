@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Coach } from '../coach/coach';
 import { createExplainer } from '../coach/claude';
 import { createEngine, type Engine } from '../engine/engine';
+import { normalizeSelection } from '../openings/registry';
+import { activateSelection } from '../openings/repertoire';
 import { RESET_NOTICE, levelFor, migrateProfile, summary } from '../profile/profile';
 import { playGames } from '../profile/games';
 import { openDb, type Db, type Settings } from '../storage/db';
@@ -60,6 +62,8 @@ export function App() {
         db.saveProfile(p).catch(() => {});
         setResetNotice(true);
       }
+      // The setup screen and levels read the chosen openings; a resumed game then activates its own.
+      activateSelection(normalizeSelection(s.repertoire));
       settingsRef.current = s;
       profileRef.current = p;
       gamesCount.current = playGames(games).length;

@@ -1,0 +1,184 @@
+{
+  "id": "e5",
+  "name": "1...e5",
+  "slot": "black_e4",
+  "rootPlan": "Claim your share of the center with a pawn.",
+  "tree": [
+    {
+      "san": "e4",
+      "name": "King's Pawn Opening",
+      "idea": "White pushes the e-pawn two squares and grabs the center.",
+      "plan": "Claim your share of the center with a pawn.",
+      "children": [
+        {
+          "san": "e5",
+          "idea": "Your pawn on e5 claims the center and opens lines for your queen and your dark-squared bishop. Next, bring out your knights.",
+          "children": [
+            {
+              "san": "Nf3",
+              "idea": "White's knight comes out and attacks your pawn on e5.",
+              "plan": "Protect your pawn on e5 and get a piece out at the same time.",
+              "children": [
+                {
+                  "san": "Nc6",
+                  "idea": "Your knight on c6 protects e5 and develops toward the center. It also watches the d4 square.",
+                  "children": [
+                    {
+                      "san": "Bc4",
+                      "name": "Italian Game",
+                      "idea": "White's bishop aims at f7, the weak square next to your king.",
+                      "plan": "Get your bishop out too, so it aims at the weak square next to their king.",
+                      "children": [
+                        {
+                          "san": "Bc5",
+                          "name": "Giuoco Piano",
+                          "idea": "Your bishop on c5 aims at f2, White's weak spot. Next, get a knight out and get your king safe.",
+                          "children": [
+                            {
+                              "san": "c3",
+                              "idea": "White gets ready to grab more of the center and chase your bishop.",
+                              "plan": "Get a knight out so it attacks their pawn on e4.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight attacks the pawn on e4 and clears the way for your king to get safe. If White attacks one of your pawns, look at every way to answer.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "O-O",
+                              "idea": "White's king tucks into the corner, where it is safe.",
+                              "plan": "Get a knight out, then get your own king safe too.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight develops and attacks the pawn on e4. Next, get your own king safe too.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "d3",
+                              "idea": "White's pawn on d3 now protects the pawn on e4.",
+                              "plan": "Get a knight out, then get your king safe.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight comes out toward the center. Next, get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "Bb5",
+                      "name": "Ruy Lopez",
+                      "idea": "White's bishop attacks your knight on c6, the piece guarding e5.",
+                      "plan": "Chase the bishop with a pawn so it has to step back or trade.",
+                      "children": [
+                        {
+                          "san": "a6",
+                          "idea": "Your pawn on a6 attacks the bishop, so it has to step back or trade itself for your knight.",
+                          "children": [
+                            {
+                              "san": "Ba4",
+                              "idea": "The bishop steps back but still looks at your knight on c6.",
+                              "plan": "Get a knight out so it attacks their pawn on e4.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight develops and attacks the pawn on e4. Next, get your dark-squared bishop out and get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            },
+                            {
+                              "san": "Bxc6",
+                              "idea": "White's bishop trades itself for your knight.",
+                              "plan": "Win your piece back, and pick the capture that opens lines for your queen and your light-squared bishop.",
+                              "children": [
+                                {
+                                  "san": "dxc6",
+                                  "idea": "Your queen and your bishop on c8 now have open lines.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    },
+                    {
+                      "san": "d4",
+                      "name": "Scotch Game",
+                      "idea": "White pushes the d-pawn and opens the center right away.",
+                      "plan": "Their pawn now attacks your pawn on e5. Look at every way to answer that attack, and pick one that keeps your pieces coming out fast.",
+                      "children": [
+                        {
+                          "san": "exd4",
+                          "idea": "You win a pawn, and White will usually win it back with the knight. Then get your pieces out quickly.",
+                          "children": [
+                            {
+                              "san": "Nxd4",
+                              "idea": "White's knight wins the pawn back and now sits in the center.",
+                              "plan": "Get a knight out so it attacks their pawn on e4.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight develops and attacks the pawn on e4. Next, get a bishop out and get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Nc3",
+              "name": "Vienna Game",
+              "idea": "White's knight comes out and protects the pawn on e4.",
+              "plan": "Get a knight out toward the center, then a bishop, then get your king safe.",
+              "children": []
+            },
+            {
+              "san": "Bc4",
+              "name": "Bishop's Opening",
+              "idea": "White's bishop comes out early and aims at f7, the weak square next to your king.",
+              "plan": "Get a knight out so it attacks their pawn on e4, and keep an eye on the weak square next to your king.",
+              "children": []
+            },
+            {
+              "san": "f4",
+              "name": "King's Gambit",
+              "idea": "White offers a pawn to open lines toward your king.",
+              "plan": "Is their pawn safe to take? Either way, get your pieces out quickly and keep your king safe.",
+              "children": []
+            }
+          ],
+          "main": true
+        }
+      ]
+    }
+  ],
+  "intro": [],
+  "chapters": []
+}

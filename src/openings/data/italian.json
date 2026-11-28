@@ -1,0 +1,183 @@
+{
+  "id": "italian",
+  "name": "Italian Game",
+  "slot": "white",
+  "rootPlan": "Claim the center with a pawn, so your pieces have room to come out.",
+  "tree": [
+    {
+      "san": "e4",
+      "name": "King's Pawn Opening",
+      "idea": "Your e-pawn grabs the center. It also opens lines for your queen and your light-squared bishop.",
+      "children": [
+        {
+          "san": "e5",
+          "idea": "Black pushes the e-pawn two squares and claims the center too.",
+          "plan": "Get a knight out so it attacks their pawn on e5.",
+          "children": [
+            {
+              "san": "Nf3",
+              "idea": "Your knight jumps toward the center and attacks the pawn on e5. Knights are strongest near the middle of the board.",
+              "children": [
+                {
+                  "san": "Nc6",
+                  "idea": "Black's knight comes out and defends the pawn on e5.",
+                  "plan": "Get your light-squared bishop out where it aims at the weak pawn next to their king.",
+                  "children": [
+                    {
+                      "san": "Bc4",
+                      "name": "Italian Game",
+                      "idea": "Your bishop on c4 aims at f7, a square only Black's king protects. Next, get your king safe.",
+                      "children": [
+                        {
+                          "san": "Bc5",
+                          "name": "Giuoco Piano",
+                          "idea": "Black's bishop comes out and aims at f2, the weak square next to your king.",
+                          "plan": "Get ready to build a bigger center with your pawns, or get your king safe first.",
+                          "children": [
+                            {
+                              "san": "c3",
+                              "idea": "Your pawn on c3 gets ready to make your center bigger. It also takes the d4 square away from Black's knight.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Black's knight comes out and attacks your pawn on e4.",
+                                  "plan": "Keep your pawn on e4 protected, then get your king safe.",
+                                  "children": [
+                                    {
+                                      "san": "d3",
+                                      "idea": "Your pawn on d3 protects e4 and opens a path for your dark-squared bishop. Next, get your king safe.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            },
+                            {
+                              "san": "O-O",
+                              "idea": "Your king is tucked into the corner and your rook is closer to the center. Next, build a solid center with your pawns.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Black's knight comes out and attacks your pawn on e4.",
+                                  "plan": "Keep your pawn on e4 protected, and keep building a solid center.",
+                                  "children": [
+                                    {
+                                      "san": "d3",
+                                      "idea": "Your pawn on d3 guards e4 and frees your bishop on c1. Next, make your center stronger and get your last knight out.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "san": "Nf6",
+                          "name": "Two Knights Defense",
+                          "idea": "Black's knight comes out and attacks your pawn on e4 instead of copying your bishop.",
+                          "plan": "Keep it simple: protect your pawn on e4 calmly, then get your king safe.",
+                          "children": [
+                            {
+                              "san": "d3",
+                              "idea": "Your pawn on d3 guards e4 and opens the way for your bishop on c1. Next, get your king safe and get your other knight out.",
+                              "children": [
+                                {
+                                  "san": "Bc5",
+                                  "idea": "Black's bishop comes out and aims at f2, the weak square next to your king.",
+                                  "plan": "Get your king safe now.",
+                                  "children": [
+                                    {
+                                      "san": "O-O",
+                                      "idea": "Your king is safe in the corner and your rook can join the game.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                },
+                                {
+                                  "san": "Be7",
+                                  "idea": "Black's bishop comes out quietly and stays close to the king.",
+                                  "plan": "Get your king safe, then keep bringing out your pieces.",
+                                  "children": [
+                                    {
+                                      "san": "O-O",
+                                      "idea": "Your king is safe and your rook is ready to join the game. Next, get your other knight out without blocking your c-pawn.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            }
+                          ]
+                        },
+                        {
+                          "san": "d6",
+                          "idea": "Black guards e5 with a pawn but hems in the bishop on f8, which can now only go to e7.",
+                          "plan": "Get your king safe, then use your pawns to take more of the center.",
+                          "children": []
+                        },
+                        {
+                          "san": "Be7",
+                          "name": "Hungarian Defense",
+                          "idea": "Black's bishop comes out very safely and stays close to the king.",
+                          "plan": "Grab more of the center with a pawn, or stay calm and get your king safe.",
+                          "children": []
+                        }
+                      ],
+                      "main": true
+                    }
+                  ]
+                },
+                {
+                  "san": "d6",
+                  "name": "Philidor Defense",
+                  "idea": "Black defends e5 with a pawn, but that blocks in the bishop on f8.",
+                  "plan": "Take more of the center with a pawn, and get your pieces out quickly.",
+                  "children": []
+                },
+                {
+                  "san": "Nf6",
+                  "name": "Petrov Defense",
+                  "idea": "Black's knight attacks your pawn on e4 instead of defending the pawn on e5.",
+                  "plan": "Protect your pawn on e4 and get a new piece out at the same time.",
+                  "children": []
+                }
+              ],
+              "main": true
+            }
+          ]
+        },
+        {
+          "san": "c5",
+          "name": "Sicilian Defense",
+          "idea": "Black pushes a side pawn that fights for the middle of the board.",
+          "plan": "Get a knight out, then get ready to open the center with a pawn.",
+          "children": []
+        },
+        {
+          "san": "e6",
+          "name": "French Defense",
+          "idea": "Black gets ready to attack your pawn on e4 with the d-pawn next.",
+          "plan": "Make your center bigger with a second pawn beside the one you have.",
+          "children": []
+        },
+        {
+          "san": "d5",
+          "name": "Scandinavian Defense",
+          "idea": "Black's pawn attacks your pawn on e4 right away.",
+          "plan": "Deal with the attack on your pawn. If their queen comes out early, chase it while you get your pieces out.",
+          "children": []
+        }
+      ],
+      "main": true
+    }
+  ],
+  "intro": [],
+  "chapters": []
+}

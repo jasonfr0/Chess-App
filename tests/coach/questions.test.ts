@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
-import data from '../../src/openings/repertoire.json';
+import data from '../openings/legacyData';
 import { lookup, rootPlan, type BookHit, type RepertoireNode } from '../../src/openings/repertoire';
 import { positionFacts } from '../../src/coach/facts';
 import { moveLeaks } from '../../src/coach/leaks';

@@ -1,22 +1,40 @@
 import type { Color } from '../types';
-import data from './repertoire.json';
+import { DEFAULT_SELECTION, normalizeSelection, openingById } from './registry';
+import type { Opening, RepertoireNode, Selection, Slot } from './types';
 
-/**
- * `idea` is shown after the move is played: for the user's moves, why it is good; for the
- * opponent's, only what their move does. `plan` (opponent moves only) is shown before the user's
- * reply: a goal to aim for that names no move and no destination square.
- */
-export interface RepertoireNode { san: string; name?: string; idea: string; plan?: string; children: RepertoireNode[]; main?: boolean }
+export type { RepertoireNode } from './types';
 export interface BookHit { node: RepertoireNode; lineName: string; inBook: true }
 
-const roots: Record<Color, RepertoireNode[]> = { w: data.white, b: data.black };
+/** The selection the lookups below read; set per game (useGame) and on load (App). */
+let active: Selection = { ...DEFAULT_SELECTION };
+let roots: Record<Color, RepertoireNode[]> = rootsFor(active);
+
+/** Only called with a normalised selection, so every id is known. */
+function opening(s: Selection, slot: Slot): Opening {
+  return openingById(s[slot])!;
+}
+
+/** White: the white opening's tree. Black: the 1.e4 tree followed by the 1.d4 tree. */
+function rootsFor(s: Selection): Record<Color, RepertoireNode[]> {
+  return { w: opening(s, 'white').tree, b: [...opening(s, 'black_e4').tree, ...opening(s, 'black_d4').tree] };
+}
+
+/** Makes `s` (normalised) the repertoire that lookup, bookReplies and rootPlan read. */
+export function activateSelection(s: Selection): void {
+  active = normalizeSelection(s);
+  roots = rootsFor(active);
+}
+
+export function activeSelection(): Selection {
+  return { ...active };
+}
 
 /**
  * The opening plan before the user's first move: the root plan for White, and for Black the plan
  * after the opponent's first book move.
  */
 export function rootPlan(color: Color): string {
-  return color === 'w' ? data.whitePlan : (roots.b[0].plan ?? '');
+  return color === 'w' ? opening(active, 'white').rootPlan : (roots.b[0].plan ?? '');
 }
 
 /** Follows sanHistory down the tree; returns the visited nodes, or null if a move leaves the book. */

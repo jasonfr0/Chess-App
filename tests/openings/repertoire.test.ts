@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Chess } from 'chess.js';
-import data from '../../src/openings/repertoire.json';
-import { lookup, bookReplies, rootPlan, type RepertoireNode } from '../../src/openings/repertoire';
+import data from './legacyData';
+import { lookup, bookReplies, rootPlan, activateSelection, activeSelection, type RepertoireNode } from '../../src/openings/repertoire';
+import { DEFAULT_SELECTION } from '../../src/openings/registry';
+import { addTestOpening } from './testOpening';
 import { moveLeaks } from '../../src/coach/leaks';
 import type { Color } from '../../src/types';
 import { validateClaims } from '../../src/coach/claude';
@@ -171,5 +173,37 @@ describe('repertoire ideas pass the claim checks Claude is held to', () => {
     const c = new Chess();
     for (const san of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6', 'a3']) c.move(san);
     expect(c.moves({ square: 'f8' })).toEqual(['Be7']);
+  });
+});
+
+describe('the active selection', () => {
+  let remove = () => {};
+  afterEach(() => { activateSelection(DEFAULT_SELECTION); remove(); });
+
+  it('activateSelection switches lookups', () => {
+    remove = addTestOpening();
+    expect(activeSelection()).toEqual(DEFAULT_SELECTION);
+    activateSelection({ ...DEFAULT_SELECTION, white: 'test-white' });
+    expect(activeSelection()).toEqual({ ...DEFAULT_SELECTION, white: 'test-white' });
+    expect(bookReplies('w', []).map((n) => n.san)).toEqual(['d4']);
+    expect(lookup('w', ['d4'])?.lineName).toBe('Test Opening');
+    expect(lookup('w', ['e4'])).toBeNull();
+    expect(rootPlan('w')).toBe('Take some of the center.');
+    // Black is untouched.
+    expect(bookReplies('b', []).map((n) => n.san)).toEqual(['e4', 'd4']);
+    activateSelection(DEFAULT_SELECTION);
+    expect(bookReplies('w', []).map((n) => n.san)).toEqual(['e4']);
+  });
+
+  it('activating the default twice is idempotent', () => {
+    activateSelection(DEFAULT_SELECTION);
+    activateSelection(DEFAULT_SELECTION);
+    expect(activeSelection()).toEqual(DEFAULT_SELECTION);
+    expect(lookup('w', ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'])?.lineName).toBe('Italian Game');
+  });
+
+  it('an unknown id falls back to the default for its slot', () => {
+    activateSelection({ ...DEFAULT_SELECTION, black_d4: 'nope' });
+    expect(activeSelection()).toEqual(DEFAULT_SELECTION);
   });
 });
