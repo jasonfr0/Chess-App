@@ -88,4 +88,30 @@ describe('positionText', () => {
     expect(positionFacts(fen).hanging).toContainEqual(expect.objectContaining({ square: 'f5', color: 'b', reason: 'attacked_by_lower' }));
     expect(positionText({ ...base, fen, mode: 'show' })).not.toContain('worth less');
   });
+  it('names the opening outside the repertoire', () => {
+    // 1.e4 e5 2.Nf3 Nc6 3.Nc3, White's knight leaves no piece of either side free.
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R b KQkq - 3 3';
+    for (const mode of ['show', 'guide'] as TeachMode[]) {
+      const text = positionText({ ...base, userColor: 'b', fen, mode, openingName: 'Three Knights Opening' });
+      expect(text).toContain('This position is the Three Knights Opening.');
+      expect(text).not.toContain("You're in");
+      expect(findJargon(text)).toEqual([]);
+      if (mode === 'guide') expect(moveLeaks(text)).toEqual([]);
+    }
+  });
+
+  it('the repertoire line wins over the opening name', () => {
+    const text = positionText({ ...base, fen: START, mode: 'guide', lineName: 'Italian Game', openingName: 'Italian Game: Giuoco Piano' });
+    expect(text).toBe("You're in the Italian Game.");
+  });
+
+  it('in guide mode an opening name that names a move is cut back to its family, or left out', () => {
+    // Real table names: the first has a clean family, the second has no colon to cut at.
+    expect(positionText({ ...base, fen: START, mode: 'guide', openingName: 'Benko Gambit: Nd2 Variation' })).toBe('This position is the Benko Gambit.');
+    const none = positionText({ ...base, fen: START, mode: 'guide', openingName: 'London System, with Bd3' });
+    expect(none).not.toContain('This position is the');
+    expect(moveLeaks(none)).toEqual([]);
+    expect(positionText({ ...base, fen: START, mode: 'show', openingName: 'Benko Gambit: Nd2 Variation' }))
+      .toBe('This position is the Benko Gambit: Nd2 Variation.');
+  });
 });

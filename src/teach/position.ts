@@ -2,6 +2,8 @@ import type { Color, TeachMode, TeachTopic } from '../types';
 import { positionFacts } from '../coach/facts';
 import type { HangingPiece } from '../coach/facts';
 import { NAMES } from '../coach/templates';
+import { moveLeaks } from '../coach/leaks';
+import { family } from './naming';
 
 /**
  * What to look at when nothing on the board needs saying. Advice only: none of these claims
@@ -32,12 +34,14 @@ function pieceList(pieces: HangingPiece[], owner: 'your' | 'their'): string {
  * "The position": 1–2 sentences. In guide mode it never points at a piece the user can win.
  * Only `undefended` pieces are called free or not guarded: a piece attacked by a cheaper one is
  * still guarded, so the user's own such pieces get their own sentence instead.
+ * Outside the repertoire (no `lineName`), `openingName` (from the name table) names the position
+ * instead. In guide mode a name that names a move is cut back to its family, or left out.
  */
 export function positionText(input: {
   fen: string; userColor: Color; mode: TeachMode; topic: TeachTopic;
-  lineName: string | null; plan: string | null;
+  lineName: string | null; plan: string | null; openingName?: string | null;
 }): string {
-  const { fen, userColor, mode, topic, lineName, plan } = input;
+  const { fen, userColor, mode, topic, lineName, plan, openingName = null } = input;
   const hanging = positionFacts(fen).hanging;
   const free = hanging.filter((p) => p.reason === 'undefended');
   const mine = free.filter((p) => p.color === userColor);
@@ -50,6 +54,11 @@ export function positionText(input: {
     out.push(`${capitalise(pieceList(theirs, 'their'))} ${theirs.length > 1 ? 'are' : 'is'} not guarded.`);
   }
   if (lineName) out.push(`You're in the ${lineName}.`);
+  else if (openingName) {
+    const named = [openingName, family(openingName)].map((n) => `This position is the ${n}.`)
+      .find((t) => mode === 'show' || moveLeaks(t).length === 0);
+    if (named) out.push(named);
+  }
   // Before White's first move there is no line name yet, but there is a plan.
   if (plan) out.push(plan);
   if (out.length === 0) out.push(TOPIC_FOCUS[topic]);

@@ -92,7 +92,7 @@ function Turn({ message, onShowOptions, onWatch }: { message: CoachMessage } & P
             {options.map((o, i) => (
               <li key={o.uci}>
                 <div className="option">
-                  <span className="option-text"><strong>{o.san}</strong> – {o.reason}</span>
+                  <span className="option-text"><strong>{o.san}</strong> – {o.reason}{o.note && ` ${o.note}`}</span>
                   {o.watch && (
                     <button type="button" aria-label={`Watch option ${i + 1}`} onClick={() => onWatch(i)}>Watch</button>
                   )}

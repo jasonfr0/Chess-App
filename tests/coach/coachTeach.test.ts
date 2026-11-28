@@ -7,7 +7,8 @@ import type { Engine } from '../../src/engine/engine';
 import { GameState } from '../../src/game/gameState';
 import type { Analysis, EngineLine, TeachMode } from '../../src/types';
 import type { Explanation } from '../../src/coach/templates';
-import { rootPlan } from '../../src/openings/repertoire';
+import { bookReplies, rootPlan } from '../../src/openings/repertoire';
+import { loadNames } from '../../src/openings/names';
 import type { FactPacket } from '../../src/coach/claude';
 
 const line = (uci: string[], cp: number | null, mate: number | null = null): EngineLine => ({ uci, cp, mate });
@@ -30,6 +31,7 @@ function makeDeps(engine: Engine, over: Partial<CoachDeps> = {}): CoachDeps {
     profile: () => ({ topThemes: [], gamesPlayed: 0 }),
     themeCount: () => 0,
     teachModeFor: () => 'show',
+    names: () => null,
     ...over,
   };
 }
@@ -425,5 +427,76 @@ describe("Claude's wording of the teaching turn", () => {
     g.release();
     await flush();
     expect(updates.filter((u) => u.kind === 'teach')).toEqual([]);
+  });
+});
+
+describe('opening recognition in teaching games', () => {
+  // 1.Nf3 d5 2.d4 Nf6 3.c4 is the qgd tree's 1.d4 d5 2.Nf3 Nf6 3.c4 by another move order.
+  const TRANSPOSED = ['g1f3', 'd7d5', 'd2d4', 'g8f6', 'c2c4'];
+  const transposedGame = () => new GameState('b', undefined, TRANSPOSED);
+
+  it('after a transposition the turn is coached in-repertoire', async () => {
+    const game = transposedGame();
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['c7c6', 'e2e3'], 0)] })));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.inBook).toBe(true);
+    expect(m.teach?.topic).toBe('opening');
+    expect(m.teach?.options.map((o) => o.san)).toEqual(bookReplies('b', ['d4', 'd5', 'Nf3', 'Nf6', 'c4']).map((n) => n.san));
+    expect(m.teach?.position).toContain("You're in the Queen's Pawn Opening.");
+  });
+
+  async function playE6(mode: 'play' | 'teach') {
+    const game = transposedGame();
+    const before = game.fen();
+    const move = game.play('e7e6');
+    const engine = new FakeEngine({ [before]: [line(['e7e6', 'b1c3'], 0)], [move.fenAfter]: [line(['b1c3', 'f8e7'], 0)] });
+    const coach = new Coach(makeDeps(engine));
+    coach.setMode(mode);
+    return coach.onUserMove(game, move);
+  }
+
+  it('after a transposition the move is a book move in a teaching game', async () => {
+    const { message } = await playE6('teach');
+    expect(message?.topKind).toBe('book');
+    expect(message?.summary).toBe('✓ Book move.');
+  });
+
+  it('play mode still looks up by move order', async () => {
+    const { message } = await playE6('play');
+    expect(message?.topKind).not.toBe('book');
+  });
+
+  it('with the name table, an option says which opening it enters', async () => {
+    const table = await loadNames();
+    const game = new GameState('w', undefined, ['e2e4', 'e7e5', 'g1f3', 'b8c6']);
+    const coach = new Coach(makeDeps(new FakeEngine({}), { names: () => table }));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.inBook).toBe(true);
+    expect(m.teach?.options.find((o) => o.san === 'Bc4')?.note).toBe('This is the Italian Game.');
+  });
+
+  it('outside the repertoire the position text names the opening from the table', async () => {
+    const table = await loadNames();
+    const game = new GameState('w', undefined, ['e2e4', 'b8c6']);
+    const engine = new FakeEngine({ [game.fen()]: [line(['g1f3', 'e7e5'], 40)] });
+    for (const mode of ['show', 'guide'] as TeachMode[]) {
+      const coach = new Coach(makeDeps(engine, { names: () => table, teachModeFor: () => mode }));
+      coach.setMode('teach');
+      const m = (await coach.teachTurn(game))!;
+      expect(m.teach?.inBook).toBe(false);
+      expect(m.teach?.position).toContain('This position is the Nimzowitsch Defense.');
+      if (mode === 'guide') expect(moveLeaks(m.teach!.position)).toEqual([]);
+    }
+  });
+
+  it('without the table there are no notes and no opening name', async () => {
+    const game = new GameState('w', undefined, ['e2e4', 'b8c6']);
+    const coach = new Coach(makeDeps(new FakeEngine({ [game.fen()]: [line(['g1f3', 'e7e5'], 40)] })));
+    coach.setMode('teach');
+    const m = (await coach.teachTurn(game))!;
+    expect(m.teach?.position).not.toContain('This position is the');
+    for (const o of m.teach!.options) expect(o.note).toBeUndefined();
   });
 });

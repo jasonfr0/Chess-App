@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { Chess } from 'chess.js';
 import data from './legacyData';
-import { lookup, bookReplies, rootPlan, activateSelection, activeSelection, type RepertoireNode } from '../../src/openings/repertoire';
+import { lookup, bookReplies, rootPlan, activateSelection, activeSelection, teachLookup, type RepertoireNode } from '../../src/openings/repertoire';
 import { DEFAULT_SELECTION } from '../../src/openings/registry';
 import { addTestOpening } from './testOpening';
 import { moveLeaks } from '../../src/coach/leaks';
@@ -205,5 +205,52 @@ describe('the active selection', () => {
   it('an unknown id falls back to the default for its slot', () => {
     activateSelection({ ...DEFAULT_SELECTION, black_d4: 'nope' });
     expect(activeSelection()).toEqual(DEFAULT_SELECTION);
+  });
+});
+
+describe('teachLookup', () => {
+  const fenAfter = (sans: string[]) => {
+    const c = new Chess();
+    for (const s of sans) c.move(s);
+    return c.fen();
+  };
+
+  it('teachLookup finds a transposed position', () => {
+    // The same position is the qgd tree's 1.d4 d5 2.c4 e6 3.Nf3 Nf6 (first in tree order) and 1.d4 d5 2.Nf3 Nf6 3.c4 e6.
+    const history = ['Nf3', 'd5', 'd4', 'Nf6', 'c4', 'e6'];
+    expect(lookup('b', history)).toBeNull();
+    const r = teachLookup('b', history, fenAfter(history))!;
+    expect(r.transposed).toBe(true);
+    expect(r.hit.lineName).toBe("Queen's Gambit Declined");
+    expect(r.path).toEqual(['d4', 'd5', 'c4', 'e6', 'Nf3', 'Nf6']);
+    expect(lookup('b', r.path)?.node).toBe(r.hit.node);
+    expect(fenAfter(r.path).split(' ').slice(0, 4)).toEqual(fenAfter(history).split(' ').slice(0, 4));
+  });
+
+  it('a direct move order is not a transposition', () => {
+    const history = ['d4', 'd5', 'Nf3', 'Nf6', 'c4', 'e6'];
+    const r = teachLookup('b', history, fenAfter(history))!;
+    expect(r.transposed).toBe(false);
+    expect(r.path).toEqual(history);
+    expect(r.hit).toEqual(lookup('b', history));
+  });
+
+  it('an unknown position gives null', () => {
+    const history = ['e4', 'e5', 'Qh5'];
+    expect(teachLookup('b', history, fenAfter(history))).toBeNull();
+    expect(teachLookup('w', [], fenAfter([]))).toBeNull();
+  });
+
+  it('follows the active selection', () => {
+    const remove = addTestOpening();
+    try {
+      activateSelection({ ...DEFAULT_SELECTION, white: 'test-white' });
+      expect(teachLookup('w', ['d4'], fenAfter(['d4']))?.hit.lineName).toBe('Test Opening');
+      expect(teachLookup('w', ['e4'], fenAfter(['e4']))).toBeNull();
+    } finally {
+      activateSelection(DEFAULT_SELECTION);
+      remove();
+    }
+    expect(teachLookup('w', ['e4'], fenAfter(['e4']))?.hit.lineName).toBe("King's Pawn Opening");
   });
 });

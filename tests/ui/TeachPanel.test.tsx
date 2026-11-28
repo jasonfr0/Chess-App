@@ -81,6 +81,16 @@ describe('TeachPanel', () => {
     expect(screen.queryByText('Need a nudge?')).not.toBeInTheDocument();
   });
 
+  it("an option's opening note follows its reason", () => {
+    const noted: TeachOption[] = [{ ...OPTIONS[0], note: 'This is the Italian Game.' }, OPTIONS[1]];
+    renderPanel(teach('show', noted));
+    const items = screen.getAllByRole('listitem');
+    expect(items[0].querySelector('.option-text')?.textContent)
+      .toBe('O-O – It gets your king safe before anything opens up. This is the Italian Game.');
+    // No note: nothing after the reason, not even a space.
+    expect(items[1].querySelector('.option-text')?.textContent).toBe('c3 – It prepares to push d4 and take the centre.');
+  });
+
   it('guide mode shows questions and Show me options, no option text', () => {
     const { onShowOptions } = renderPanel(teach('guide'));
     expect(screen.getByText('What does their last move attack?')).toBeInTheDocument();

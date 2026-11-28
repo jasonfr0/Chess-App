@@ -1,4 +1,6 @@
+import { Chess } from 'chess.js';
 import type { Color } from '../types';
+import { positionKey } from './names';
 import { DEFAULT_SELECTION, normalizeSelection, openingById } from './registry';
 import type { Opening, RepertoireNode, Selection, Slot } from './types';
 
@@ -8,6 +10,10 @@ export interface BookHit { node: RepertoireNode; lineName: string; inBook: true 
 /** The selection the lookups below read; set per game (useGame) and on load (App). */
 let active: Selection = { ...DEFAULT_SELECTION };
 let roots: Record<Color, RepertoireNode[]> = rootsFor(active);
+/** Every tree position by positionKey, built on first use for the active selection. */
+let positions: Record<Color, Map<string, Indexed>> | null = null;
+
+interface Indexed { node: RepertoireNode; path: string[]; lineName: string }
 
 /** Only called with a normalised selection, so every id is known. */
 function opening(s: Selection, slot: Slot): Opening {
@@ -23,6 +29,7 @@ function rootsFor(s: Selection): Record<Color, RepertoireNode[]> {
 export function activateSelection(s: Selection): void {
   active = normalizeSelection(s);
   roots = rootsFor(active);
+  positions = null;
 }
 
 export function activeSelection(): Selection {
@@ -64,4 +71,42 @@ export function bookReplies(userColor: Color, sanHistory: string[]): RepertoireN
   const path = walk(userColor, sanHistory);
   if (!path) return [];
   return path.at(-1)?.children ?? roots[userColor];
+}
+
+/** Main children first, the rest in data order. */
+const mainFirst = (nodes: RepertoireNode[]) => [...nodes.filter((n) => n.main), ...nodes.filter((n) => !n.main)];
+
+/** The position after each tree node; a position on several paths keeps the first in tree order (depth first, main line first). */
+function indexTree(nodes: RepertoireNode[]): Map<string, Indexed> {
+  const out = new Map<string, Indexed>();
+  const chess = new Chess();
+  const visit = (level: RepertoireNode[], path: string[], lineName: string) => {
+    for (const node of mainFirst(level)) {
+      chess.move(node.san);
+      const here = [...path, node.san];
+      const name = node.name ?? lineName;
+      const key = positionKey(chess.fen());
+      if (!out.has(key)) out.set(key, { node, path: here, lineName: name });
+      visit(node.children, here, name);
+      chess.undo();
+    }
+  };
+  visit(nodes, [], '');
+  return out;
+}
+
+/**
+ * Teaching games: the book hit by move order, else by position (the first tree path to `fen` in tree
+ * order, main line first). `path` is the tree's own SAN path to the node; `transposed` is true when
+ * the hit was found by position only.
+ */
+export function teachLookup(
+  userColor: Color, sanHistory: string[], fen: string,
+): { hit: BookHit; path: string[]; transposed: boolean } | null {
+  const direct = lookup(userColor, sanHistory);
+  if (direct) return { hit: direct, path: [...sanHistory], transposed: false };
+  positions ??= { w: indexTree(roots.w), b: indexTree(roots.b) };
+  const found = positions[userColor].get(positionKey(fen));
+  if (!found) return null;
+  return { hit: { node: found.node, lineName: found.lineName, inBook: true }, path: [...found.path], transposed: true };
 }

@@ -46,6 +46,7 @@ function makeDeps(engine: Engine, over: Partial<CoachDeps> = {}): CoachDeps {
     profile: () => ({ topThemes: [], gamesPlayed: 0 }),
     themeCount: () => 0,
     teachModeFor: () => 'show',
+    names: () => null,
     ...over,
   };
 }

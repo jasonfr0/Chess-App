@@ -4,6 +4,7 @@ import { createExplainer } from '../coach/claude';
 import { createEngine, type Engine } from '../engine/engine';
 import { normalizeSelection } from '../openings/registry';
 import { activateSelection } from '../openings/repertoire';
+import { loadNames, type NameTable } from '../openings/names';
 import { RESET_NOTICE, levelFor, migrateProfile, summary } from '../profile/profile';
 import { playGames } from '../profile/games';
 import { openDb, type Db, type Settings } from '../storage/db';
@@ -49,9 +50,12 @@ export function App() {
   const settingsRef = useRef<Settings | null>(null);
   const profileRef = useRef<ProfileData | null>(null);
   const gamesCount = useRef(0);
+  const namesRef = useRef<NameTable | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    // The opening names load in the background; teaching games name openings once they are here.
+    loadNames().then((t) => { namesRef.current = t; }, () => { /* no names: teaching works without them */ });
     (async () => {
       const db = await openDb();
       const [s, stored, games] = await Promise.all([db.getSettings(), db.getProfile(), db.listGames()]);
@@ -75,6 +79,7 @@ export function App() {
         profile: () => summary(profileRef.current!, Date.now(), gamesCount.current),
         themeCount: (t) => profileRef.current!.themes[t].count,
         teachModeFor: (t) => modeFor(profileRef.current!.teaching, t),
+        names: () => namesRef.current,
       });
       setSettingsState(s);
       setProfileState(p);
