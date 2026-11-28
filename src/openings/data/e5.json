@@ -164,7 +164,42 @@
               "name": "Bishop's Opening",
               "idea": "White's bishop comes out early and aims at f7, the weak square next to your king.",
               "plan": "Get a knight out so it attacks their pawn on e4, and keep an eye on the weak square next to your king.",
-              "children": []
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight on f6 attacks the pawn on e4. It also guards h5, so White's queen cannot go there without being taken.",
+                  "children": [
+                    {
+                      "san": "Qf3",
+                      "idea": "White's queen comes out and protects the pawn on e4. Your knight on f6 blocks the queen's path to f7.",
+                      "plan": "Your knight on f6 is protected twice. Get your other knight out toward the center.",
+                      "children": [
+                        {
+                          "san": "Nc6",
+                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, get your dark-squared bishop out.",
+                          "children": [
+                            {
+                              "san": "Ne2",
+                              "idea": "White's knight comes out. It could not use f3, where White's queen stands.",
+                              "plan": "Get your dark-squared bishop out, so your king is ready to get safe.",
+                              "children": [
+                                {
+                                  "san": "Bc5",
+                                  "idea": "Your bishop on c5 aims at f2, the weak square next to White's king. Next, get your king safe.",
+                                  "children": [],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
             },
             {
               "san": "f4",
@@ -172,6 +207,90 @@
               "idea": "White offers a pawn to open lines toward your king.",
               "plan": "Is their pawn safe to take? Either way, get your pieces out quickly and keep your king safe.",
               "children": []
+            },
+            {
+              "san": "Qh5",
+              "name": "Wayward Queen Attack",
+              "idea": "White's queen comes out early and attacks your pawn on e5. It also aims at f7, the weak square next to your king.",
+              "plan": "Protect your pawn on e5 and get a piece out at the same time.",
+              "children": [
+                {
+                  "san": "Nc6",
+                  "idea": "Your knight on c6 protects e5 and develops toward the center. Keep watching f7, because White's queen aims at it.",
+                  "children": [
+                    {
+                      "san": "Bc4",
+                      "idea": "White's bishop also aims at f7. White threatens checkmate on f7 with the queen.",
+                      "plan": "Block the queen's path to the weak square next to your king, and attack the queen at the same time.",
+                      "children": [
+                        {
+                          "san": "g6",
+                          "idea": "Your pawn on g6 blocks the queen's path to f7 and attacks the queen, so the queen has to move. Next, bring out a knight.",
+                          "children": [
+                            {
+                              "san": "Qf3",
+                              "idea": "White's queen steps back and aims at f7 again, with the bishop's help. White threatens checkmate on f7 again.",
+                              "plan": "Stop the checkmate threat again, this time with a piece that comes out and blocks the queen's path.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Your knight on f6 blocks the queen's path to f7 and develops toward the center. Next, get your dark-squared bishop out and get your king safe.",
+                                  "children": [
+                                    {
+                                      "san": "Ne2",
+                                      "idea": "White's knight comes out. It could not use f3, where White's queen stands.",
+                                      "plan": "Get your dark-squared bishop out, so your king is ready to get safe.",
+                                      "children": [
+                                        {
+                                          "san": "Bg7",
+                                          "idea": "Your bishop on g7 is out, and the squares between your king and your rook on h8 are now empty. Next, get your king safe.",
+                                          "children": [],
+                                          "main": true
+                                        }
+                                      ]
+                                    }
+                                  ],
+                                  "main": true
+                                }
+                              ]
+                            }
+                          ],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
+            },
+            {
+              "san": "Qf3",
+              "name": "Napoleon Attack",
+              "idea": "White's queen comes out early and aims at f7, the weak square next to your king. It also protects the pawn on e4.",
+              "plan": "Block the queen's path to the weak square next to your king, and get a piece out at the same time.",
+              "children": [
+                {
+                  "san": "Nf6",
+                  "idea": "Your knight on f6 blocks the queen's path to f7 and develops toward the center. Next, get your other knight out.",
+                  "children": [
+                    {
+                      "san": "Bc4",
+                      "idea": "White's bishop comes out and aims at f7, the weak square next to your king.",
+                      "plan": "Your knight already blocks the queen. Get your other knight out toward the center.",
+                      "children": [
+                        {
+                          "san": "Nc6",
+                          "idea": "Your knight on c6 develops toward the center and watches the d4 square. Next, get your dark-squared bishop out.",
+                          "children": [],
+                          "main": true
+                        }
+                      ]
+                    }
+                  ],
+                  "main": true
+                }
+              ]
             }
           ],
           "main": true

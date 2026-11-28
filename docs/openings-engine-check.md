@@ -286,3 +286,38 @@ ok    1.d4 d5 2.Nf3 Nf6  best=e7e6  loss=2
 
 Checked 70 moves, 0 failing (loss >= 150).
 ```
+
+## Open Game: early queen attacks
+
+Date: 2026-11-28
+Command: `node scripts/check-openings-engine.mjs src/openings/data/e5.json`
+Engine: bundled Stockfish 19 lite-single, run under Node.js, depth 14, 3 lines.
+Rule: a taught move fails when it loses 150 centipawns or more against the engine's best.
+
+Result: 20 moves checked, 0 failing. The e5 tree gained the early queen attacks: 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Ne2 Bg7, a reply to 2.Bc4 (2...Nf6 3.Qf3 Nc6 4.Ne2 Bc5) and 2.Qf3 Nf6 3.Bc4 Nc6. Largest loss among the added moves: 17 (3...Nc6 after 3.Qf3, and 4...Bc5; the engine prefers ...c6 and ...Na5). The older e5 moves are unchanged.
+
+```
+# src/openings/data/e5.json (e5)
+ok    1.e4 e5  best=e7e5  loss=0
+ok    1.e4 e5 2.Nf3 Nc6  best=b8c6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5  best=g8f6  loss=5
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6  best=a7a6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6  best=d7c6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.d4 exd4  best=e5d4  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Bc4 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Bc4 Nf6 3.Qf3 Nc6  best=c7c6  loss=17
+ok    1.e4 e5 2.Bc4 Nf6 3.Qf3 Nc6 4.Ne2 Bc5  best=c6a5  loss=17
+ok    1.e4 e5 2.Qh5 Nc6  best=b8c6  loss=0
+ok    1.e4 e5 2.Qh5 Nc6 3.Bc4 g6  best=g7g6  loss=0
+ok    1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Qh5 Nc6 3.Bc4 g6 4.Qf3 Nf6 5.Ne2 Bg7  best=f8g7  loss=0
+ok    1.e4 e5 2.Qf3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Qf3 Nf6 3.Bc4 Nc6  best=c7c6  loss=17
+
+Checked 20 moves, 0 failing (loss >= 150).
+```

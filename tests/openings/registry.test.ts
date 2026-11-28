@@ -18,17 +18,23 @@ const HISTORIES: string[][] = [
 ];
 
 /**
- * White moves added to the default trees since the split (paths from the start), so a lesson
- * chapter can end on the user's move. The old results are compared with these taken out.
+ * Moves added to the default trees since the split (paths from the start), by the side whose tree
+ * they are in. Each path is the first node of an added line; taking it out takes out the whole line
+ * below it. The old results are compared with these taken out, so every older node and text is still
+ * compared exactly.
+ * White: a move so a lesson chapter can end on the user's move (Italian).
+ * Black: the early queen attacks in the Open Game (1.e4 e5 2.Qh5, the reply to 2.Bc4, 2.Qf3).
  */
-const ADDED_SINCE_SPLIT: string[][] = [['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Be7', 'd4']];
+const ADDED_SINCE_SPLIT: Record<Color, string[][]> = {
+  w: [['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Be7', 'd4']],
+  b: [['e4', 'e5', 'Qh5'], ['e4', 'e5', 'Bc4', 'Nf6'], ['e4', 'e5', 'Qf3']],
+};
 
-/** A copy of `got` without the ADDED_SINCE_SPLIT nodes; each must be in the tree. */
+/** A copy of `got` without the ADDED_SINCE_SPLIT nodes of `color`; each must be in the tree. */
 function withoutAdded(color: Color, history: string[], got: { lookup: unknown; bookReplies: RepertoireNode[] }): unknown {
-  // Every listed path is a move in the White (Italian) tree; Black's trees have no additions.
-  if (color !== 'w') return got;
-  for (const added of ADDED_SINCE_SPLIT) expect(bookReplies('w', added.slice(0, -1)).map((n) => n.san), added.join(' ')).toContain(added.at(-1));
-  const isAdded = (path: string[]) => ADDED_SINCE_SPLIT.some((a) => a.join(' ') === path.join(' '));
+  const added = ADDED_SINCE_SPLIT[color];
+  for (const path of added) expect(bookReplies(color, path.slice(0, -1)).map((n) => n.san), path.join(' ')).toContain(path.at(-1));
+  const isAdded = (path: string[]) => added.some((a) => a.join(' ') === path.join(' '));
   const prune = (nodes: RepertoireNode[], path: string[]): RepertoireNode[] => nodes
     .filter((n) => !isAdded([...path, n.san]))
     .map((n) => ({ ...n, children: prune(n.children, [...path, n.san]) }));

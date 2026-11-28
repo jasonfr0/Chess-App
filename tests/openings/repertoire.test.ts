@@ -263,7 +263,8 @@ describe('teachLookup', () => {
   });
 
   it('an unknown position gives null', () => {
-    const history = ['e4', 'e5', 'Qh5'];
+    // 2.Qh5 was the example here until the e5 tree gained the early queen attacks.
+    const history = ['e4', 'e5', 'Ke2'];
     expect(teachLookup('b', history, fenAfter(history))).toBeNull();
     expect(teachLookup('w', [], fenAfter([]))).toBeNull();
   });
