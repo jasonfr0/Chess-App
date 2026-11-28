@@ -150,7 +150,35 @@
                     {
                       "san": "e3",
                       "idea": "Your pawn on e3 supports d4 and opens a path for your light-squared bishop. Your center stays solid even if Black trades pawns.",
-                      "children": [],
+                      "children": [
+                        {
+                          "san": "Nc6",
+                          "idea": "Black's knight comes out and adds pressure on your pawn on d4.",
+                          "plan": "Get a knight out toward the center, where it also guards your d-pawn.",
+                          "children": [
+                            {
+                              "san": "Nf3",
+                              "idea": "Your knight comes out toward the center and guards d4 and e5. It also clears the way for your king to get safe later.",
+                              "children": [
+                                {
+                                  "san": "Nf6",
+                                  "idea": "Black's knight comes out toward the center and guards the pawn on d5.",
+                                  "plan": "Support your pawn on d4 with another pawn so your center stays strong.",
+                                  "children": [
+                                    {
+                                      "san": "c3",
+                                      "idea": "Your pawn on c3 supports d4, so your center stays strong. Your pawns on c3, d4 and e3 make a solid wall.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            }
+                          ]
+                        }
+                      ],
                       "main": true
                     }
                   ]
@@ -179,7 +207,35 @@
                     {
                       "san": "e3",
                       "idea": "Your pawn on e3 supports d4 and opens a path for your light-squared bishop. Next, get your knight out and your king safe.",
-                      "children": [],
+                      "children": [
+                        {
+                          "san": "Bg7",
+                          "idea": "Black's bishop comes out at the side, behind Black's knight on f6.",
+                          "plan": "Get a knight out toward the center, where it also guards your d-pawn.",
+                          "children": [
+                            {
+                              "san": "Nf3",
+                              "idea": "Your knight comes out toward the center and guards d4 and e5. It also clears the way for your king to get safe later.",
+                              "children": [
+                                {
+                                  "san": "O-O",
+                                  "idea": "Black's king is now safe in the corner.",
+                                  "plan": "Get your light-squared bishop out so your king can get safe next.",
+                                  "children": [
+                                    {
+                                      "san": "Be2",
+                                      "idea": "Your bishop on e2 is out and clears the way for your king. Next, get your king safe.",
+                                      "children": [],
+                                      "main": true
+                                    }
+                                  ]
+                                }
+                              ],
+                              "main": true
+                            }
+                          ]
+                        }
+                      ],
                       "main": true
                     }
                   ]
@@ -193,6 +249,150 @@
       "main": true
     }
   ],
-  "intro": [],
-  "chapters": []
+  "intro": [
+    {
+      "title": "What the London System is for",
+      "text": "The London System is a calm setup you can play against almost anything. You build the same wall of pawns and put your pieces on the same squares every game, so there is less to remember."
+    },
+    {
+      "title": "The setup to aim for",
+      "text": "This is the finished setup. Rings mark your pawn wall on c3, d4 and e3 and your bishop on f4, outside the wall. The arrow shows your bishop on d3 aiming at h7.",
+      "fen": "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2Q1RK1 b - - 2 8",
+      "arrows": [
+        {
+          "from": "d3",
+          "to": "h7"
+        }
+      ],
+      "rings": [
+        "c3",
+        "d4",
+        "e3",
+        "f4"
+      ]
+    },
+    {
+      "title": "What to watch for",
+      "text": "Bring your dark-squared bishop out before you push your e-pawn, or it gets stuck behind your pawns. Once that bishop has left, watch your pawn on b2: Black's queen often attacks it."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "first-moves",
+      "title": "The first moves",
+      "path": [
+        "d4",
+        "d5",
+        "Bf4",
+        "Nf6",
+        "e3",
+        "e6",
+        "Nf3"
+      ],
+      "prompts": {
+        "0": "Claim the center with the pawn in front of your queen.",
+        "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
+        "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
+        "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5."
+      },
+      "summary": "Your bishop on f4 came out before your e-pawn moved, your pawns on d4 and e3 hold the center, and your knight on f3 guards d4. You play these same four moves in every chapter."
+    },
+    {
+      "id": "setup",
+      "title": "The whole setup",
+      "path": [
+        "d4",
+        "d5",
+        "Bf4",
+        "Nf6",
+        "e3",
+        "e6",
+        "Nf3",
+        "Be7",
+        "Bd3",
+        "O-O",
+        "Nbd2",
+        "c5",
+        "c3",
+        "Nc6",
+        "O-O"
+      ],
+      "prompts": {
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your queen.",
+        "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
+        "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
+        "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5.",
+        "8": "Get your light-squared bishop out where it aims at h7, near where Black's king is likely to go.",
+        "10": "Get your other knight out where it watches e4 and keeps the path open for your c-pawn."
+      },
+      "summary": "Your pawns on c3, d4 and e3 make a solid wall, your bishop on f4 stands outside it, and your king is safe. This same setup works against most of Black's replies."
+    },
+    {
+      "id": "bishop-trade",
+      "title": "When Black's bishop offers a trade",
+      "path": [
+        "d4",
+        "d5",
+        "Bf4",
+        "Nf6",
+        "e3",
+        "e6",
+        "Nf3",
+        "Bd6",
+        "Bg3"
+      ],
+      "prompts": {
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your queen.",
+        "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
+        "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
+        "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5."
+      },
+      "summary": "Your bishop on g3 still watches the same long line. If Black trades bishops now, take back with your h-pawn, which opens a path for your rook."
+    },
+    {
+      "id": "c5",
+      "title": "When Black attacks your center with the c-pawn",
+      "path": [
+        "d4",
+        "d5",
+        "Bf4",
+        "c5",
+        "e3",
+        "Nc6",
+        "Nf3",
+        "Nf6",
+        "c3"
+      ],
+      "prompts": {
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your queen.",
+        "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
+        "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
+        "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5."
+      },
+      "summary": "Your pawns on c3, d4 and e3 hold the center against Black's pawn on c5. Next, get your light-squared bishop out and your king safe, and watch your pawn on b2."
+    },
+    {
+      "id": "knight-first",
+      "title": "When Black's knight comes out first",
+      "path": [
+        "d4",
+        "Nf6",
+        "Bf4",
+        "g6",
+        "e3",
+        "Bg7",
+        "Nf3",
+        "O-O",
+        "Be2"
+      ],
+      "prompts": {
+        "0": "Begin with the moves from the first chapter. Claim the center with the pawn in front of your queen.",
+        "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
+        "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
+        "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5.",
+        "8": "Get your light-squared bishop out to a quiet square close to your king, so your king can get safe next."
+      },
+      "summary": "Your pawns on d4 and e3, your bishop on f4 and your knight on f3 stand just as in every London game, even against Black's bishop on g7. Next, get your king safe."
+    }
+  ]
 }

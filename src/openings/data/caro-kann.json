@@ -214,6 +214,116 @@
       ]
     }
   ],
-  "intro": [],
-  "chapters": []
+  "intro": [
+    {
+      "title": "What the Caro-Kann is for",
+      "text": "The Caro-Kann is a solid defense. You move your c-pawn one square first, so your d-pawn can then challenge White's pawn on e4 with support. Your pieces come out behind a strong pawn wall."
+    },
+    {
+      "title": "The setup to aim for",
+      "text": "This is the position after two moves each. Rings mark your pawns on c6 and d5. The arrows show your pawn on d5 attacking White's pawn on e4, and your pawn on c6 supporting it.",
+      "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+      "arrows": [
+        {
+          "from": "d5",
+          "to": "e4"
+        },
+        {
+          "from": "c6",
+          "to": "d5"
+        }
+      ],
+      "rings": [
+        "c6",
+        "d5"
+      ]
+    },
+    {
+      "title": "What to watch for",
+      "text": "Bring your light-squared bishop out before you push your e-pawn, or it gets stuck behind your pawns. If White chases that bishop, find it a safe square before you do anything else."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "first-moves",
+      "title": "The first moves and the main line",
+      "path": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "Nc3",
+        "dxe4",
+        "Nxe4",
+        "Bf5",
+        "Ng3",
+        "Bg6"
+      ],
+      "prompts": {
+        "1": "Move your c-pawn one square, so it can support your d-pawn later.",
+        "9": "Keep your bishop safe while it still aims at White's pawn on c2."
+      },
+      "summary": "Your bishop on g6 is safe outside your pawns, and White has only one pawn in the center. Your first two moves start every chapter."
+    },
+    {
+      "id": "advance",
+      "title": "When White's pawn pushes past yours",
+      "path": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "e5",
+        "Bf5",
+        "Nf3",
+        "e6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move your c-pawn one square.",
+        "5": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
+        "7": "Support your pawn on d5 with another pawn, and open a path for your bishop on f8."
+      },
+      "summary": "Your pawns on c6, d5 and e6 make a strong wall, and your bishop on f5 is outside it. Next, get your knights out and attack White's center with a pawn."
+    },
+    {
+      "id": "advance-bishop-trade",
+      "title": "When White offers to trade bishops",
+      "path": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "e5",
+        "Bf5",
+        "Bd3",
+        "Bxd3",
+        "Qxd3",
+        "e6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move your c-pawn one square.",
+        "5": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
+        "9": "Support your pawn on d5 with another pawn, and open a path for your bishop on f8."
+      },
+      "summary": "You traded off White's light-squared bishop, and your pawns on c6, d5 and e6 make a strong wall. Next, get your knights out and attack White's center with a pawn."
+    },
+    {
+      "id": "exchange",
+      "title": "When White trades pawns in the center",
+      "path": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "exd5",
+        "cxd5",
+        "Bd3",
+        "Nc6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move your c-pawn one square."
+      },
+      "summary": "Your pawn on d5 holds the center, and your knight on c6 attacks the pawn on d4. Next, get your other knight and your light-squared bishop out."
+    }
+  ]
 }

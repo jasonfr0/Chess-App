@@ -76,10 +76,6 @@ describe('registry', () => {
     expect(openingById('london')?.name).toBe('London System');
     expect(openingById('caro-kann')?.name).toBe('Caro-Kann Defense');
     expect(openingById('slav')?.name).toBe('Slav Defense');
-    for (const id of ['london', 'caro-kann', 'slav']) {
-      expect(openingById(id)?.intro).toEqual([]);
-      expect(openingById(id)?.chapters).toEqual([]);
-    }
   });
 
   it('normalizeSelection falls back to the default for each missing, unknown or wrong-slot id', () => {
@@ -197,6 +193,12 @@ describe('opening data', () => {
 });
 
 const SQUARE = /^[a-h][1-8]$/;
+
+/**
+ * Chapters allowed fewer than four user moves, with their count. The Italian Game's first chapter
+ * stops at the opening's name, after three moves, and every other Italian chapter goes on from it.
+ */
+const FEW_USER_MOVES: Record<string, number> = { 'italian:first-moves': 3 };
 const sentences = (t: string) => t.split(/[.!?](?:\s|$)/).filter((x) => x.trim()).length;
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
@@ -211,7 +213,44 @@ describe('lessons', () => {
     expect(o.intro[1].fen && o.intro[1].arrows?.length && o.intro[1].rings?.length).toBeTruthy();
   });
 
-  for (const o of OPENINGS.filter((x) => x.chapters.length > 0)) {
+  for (const o of OPENINGS) {
+    it(`${o.id}: has 3 intro cards and 3 to 5 chapters, with unique chapter ids`, () => {
+      expect(o.intro.length).toBe(3);
+      expect(o.chapters.length).toBeGreaterThanOrEqual(3);
+      expect(o.chapters.length).toBeLessThanOrEqual(5);
+      expect(new Set(o.chapters.map((c) => c.id)).size).toBe(o.chapters.length);
+    });
+
+    it(`${o.id}: every chapter has 4 to 8 user moves`, () => {
+      for (const ch of o.chapters) {
+        const user = ch.path.filter((_san, i) => isUserMove(o, ch.path.slice(0, i + 1))).length;
+        const key = `${o.id}:${ch.id}`;
+        if (FEW_USER_MOVES[key] !== undefined) expect(user, key).toBe(FEW_USER_MOVES[key]);
+        else {
+          expect(user, key).toBeGreaterThanOrEqual(4);
+          expect(user, key).toBeLessThanOrEqual(8);
+        }
+      }
+    });
+
+    it(`${o.id}: every chapter passes through the opening's named line`, () => {
+      for (const ch of o.chapters) {
+        if (o.id === 'e5') {
+          expect(ch.path.slice(0, 4), ch.id).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
+          continue;
+        }
+        let level = o.tree;
+        let named = false;
+        for (const san of ch.path) {
+          const node = level.find((n) => n.san === san);
+          if (!node) break;
+          if (node.name === o.name) named = true;
+          level = node.children;
+        }
+        expect(named, ch.id).toBe(true);
+      }
+    });
+
     it(`${o.id}: every chapter path exists in its tree and ends on a user move`, () => {
       expect(new Set(o.chapters.map((c) => c.id)).size).toBe(o.chapters.length);
       for (const ch of o.chapters) {

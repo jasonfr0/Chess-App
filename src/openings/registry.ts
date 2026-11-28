@@ -6,10 +6,14 @@ import london from './data/london.json';
 import caroKann from './data/caro-kann.json';
 import slav from './data/slav.json';
 
+/**
+ * TypeScript types a JSON file's chapter `prompts` as a union in which each chapter lacks some keys
+ * (typed `undefined`), which a direct `as Opening` rejects; the opening data tests check the shape.
+ */
+const asOpening = (data: unknown): Opening => data as Opening;
+
 /** Every bundled opening; the default for each slot comes first. */
-export const OPENINGS: Opening[] = [
-  italian as Opening, e5 as Opening, qgd as Opening, london as Opening, caroKann as Opening, slav as Opening,
-];
+export const OPENINGS: Opening[] = [italian, e5, qgd, london, caroKann, slav].map(asOpening);
 
 const SLOTS: Slot[] = ['white', 'black_e4', 'black_d4'];
 

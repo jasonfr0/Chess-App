@@ -214,6 +214,111 @@
       ]
     }
   ],
-  "intro": [],
-  "chapters": []
+  "intro": [
+    {
+      "title": "What the Slav Defense is for",
+      "text": "You answer 1.d4 with a pawn in the center. When White offers the c-pawn, you support your center pawn with your c-pawn, so the path stays open for your light-squared bishop."
+    },
+    {
+      "title": "The setup to aim for",
+      "text": "This is the position after three moves each. Rings mark your pawns on c6 and d5 and your knight on f6. The arrow shows the open path for your light-squared bishop.",
+      "fen": "rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4",
+      "arrows": [
+        {
+          "from": "c8",
+          "to": "h3"
+        }
+      ],
+      "rings": [
+        "c6",
+        "d5",
+        "f6"
+      ]
+    },
+    {
+      "title": "What to watch for",
+      "text": "Sometimes you can take the pawn White offers. White usually wins it back, so do not count on keeping it: getting your pieces out matters more. Bring your bishop out before your e-pawn moves."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "first-moves",
+      "title": "The first moves",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "c6",
+        "Nf3",
+        "Nf6",
+        "Nc3",
+        "dxc4"
+      ],
+      "prompts": {
+        "1": "Move the pawn in front of your queen two squares, so it stands up to White's pawn."
+      },
+      "summary": "Your pawn on c4 is an extra pawn for now, and your knight on f6 watches the center. White will usually win the pawn back, so use the time to get your pieces out."
+    },
+    {
+      "id": "main-line",
+      "title": "The main line",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "c6",
+        "Nf3",
+        "Nf6",
+        "Nc3",
+        "dxc4",
+        "a4",
+        "Bf5",
+        "e3",
+        "e6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "9": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
+        "11": "Open a path for your bishop on f8 with a pawn that also guards the d5 square."
+      },
+      "summary": "Your bishop on f5 is outside your pawns, and your pawn on e6 opens a path for your bishop on f8. White's bishop can now win back the pawn on c4, and that is normal."
+    },
+    {
+      "id": "quiet",
+      "title": "When White builds a quiet pawn wall",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "c6",
+        "Nf3",
+        "Nf6",
+        "e3",
+        "Bf5"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "7": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4."
+      },
+      "summary": "Your bishop on f5 is outside your pawns, while White's pawn on e3 shuts in the bishop on c1. Next, build your pawn wall, and watch your pawn on b7 if White's queen comes out."
+    },
+    {
+      "id": "exchange",
+      "title": "When White trades pawns in the center",
+      "path": [
+        "d4",
+        "d5",
+        "c4",
+        "c6",
+        "cxd5",
+        "cxd5",
+        "Nc3",
+        "Nf6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares."
+      },
+      "summary": "Your pawn on d5 holds the center again, and your knight on f6 guards it. Next, get your other knight and your bishops out."
+    }
+  ]
 }

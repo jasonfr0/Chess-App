@@ -197,3 +197,92 @@ Checked 44 moves, 0 failing (loss >= 150).
 real	0m17.827s
 user	0m17.761s
 ```
+
+## Lesson extensions: London System chapters, and the five lesson openings
+
+Date: 2026-11-28
+Command: `node scripts/check-openings-engine.mjs src/openings/data/e5.json src/openings/data/qgd.json src/openings/data/london.json src/openings/data/caro-kann.json src/openings/data/slav.json`
+Engine: bundled Stockfish 19 lite-single, run under Node.js, depth 14, 3 lines.
+Rule: a taught move fails when it loses 150 centipawns or more against the engine's best.
+
+Result: 70 moves checked, 0 failing. Largest loss: 36 (8.O-O in the London main line, unchanged). Only the London tree gained moves, so its lessons reach four user moves: 4.Nf3 (loss 2) and 5.c3 (loss 4) after 2...c5 3.e3 Nc6 / 4...Nf6, and 4.Nf3 (loss 1) and 5.Be2 (loss 6) after 1...Nf6 2.Bf4 g6 3.e3 Bg7 / 4...O-O. The other four trees are unchanged; they are checked again because their files gained lessons.
+
+```
+# src/openings/data/e5.json (e5)
+ok    1.e4 e5  best=e7e5  loss=0
+ok    1.e4 e5 2.Nf3 Nc6  best=b8c6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5  best=g8f6  loss=5
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.O-O Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.d3 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6  best=a7a6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6  best=g8f6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6  best=d7c6  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.d4 exd4  best=e5d4  loss=0
+ok    1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6  best=g8f6  loss=0
+# src/openings/data/qgd.json (qgd)
+ok    1.d4 d5  best=g8f6  loss=4
+ok    1.d4 d5 2.c4 e6  best=e7e6  loss=0
+ok    1.d4 d5 2.c4 e6 3.Nc3 Nf6  best=g8f6  loss=0
+ok    1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 Be7  best=d5c4  loss=7
+ok    1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Nf3 Be7  best=c7c5  loss=3
+ok    1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.cxd5 exd5  best=f6d5  loss=2
+ok    1.d4 d5 2.c4 e6 3.Nf3 Nf6  best=g8f6  loss=0
+ok    1.d4 d5 2.Nf3 Nf6  best=e7e6  loss=2
+ok    1.d4 d5 2.Nf3 Nf6 3.c4 e6  best=e7e6  loss=0
+ok    1.d4 d5 2.Bf4 Nf6  best=c7c5  loss=2
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6  best=c7c5  loss=2
+# src/openings/data/london.json (london)
+ok    1.d4  best=e2e4  loss=17
+ok    1.d4 d5 2.Bf4  best=c2c4  loss=12
+ok    1.d4 d5 2.Bf4 Nf6 3.e3  best=e2e3  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3  best=b1d2  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3  best=c2c3  loss=5
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2  best=b1d2  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2 c5 7.c3  best=c2c3  loss=0
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Be7 5.Bd3 O-O 6.Nbd2 c5 7.c3 Nc6 8.O-O  best=f3e5  loss=36
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Bd6 5.Bg3  best=f4d6  loss=7
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5 4.Bd3  best=c2c4  loss=11
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5 4.Bd3 Bxd3 5.Qxd3  best=c2d3  loss=1
+ok    1.d4 d5 2.Bf4 c5 3.e3  best=e2e3  loss=0
+ok    1.d4 d5 2.Bf4 c5 3.e3 Nc6 4.Nf3  best=f1b5  loss=2
+ok    1.d4 d5 2.Bf4 c5 3.e3 Nc6 4.Nf3 Nf6 5.c3  best=f1e2  loss=4
+ok    1.d4 Nf6 2.Bf4  best=c2c4  loss=7
+ok    1.d4 Nf6 2.Bf4 g6 3.e3  best=c2c4  loss=15
+ok    1.d4 Nf6 2.Bf4 g6 3.e3 Bg7 4.Nf3  best=f1e2  loss=1
+ok    1.d4 Nf6 2.Bf4 g6 3.e3 Bg7 4.Nf3 O-O 5.Be2  best=c2c3  loss=6
+# src/openings/data/caro-kann.json (caro-kann)
+ok    1.e4 c6  best=e7e5  loss=30
+ok    1.e4 c6 2.d4 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5  best=c6c5  loss=13
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5 4.Nf3 e6  best=e7e6  loss=0
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5 4.Bd3 Bxd3  best=f5d3  loss=0
+ok    1.e4 c6 2.d4 d5 3.e5 Bf5 4.Bd3 Bxd3 5.Qxd3 e6  best=e7e6  loss=0
+ok    1.e4 c6 2.d4 d5 3.exd5 cxd5  best=c6d5  loss=0
+ok    1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Bd3 Nc6  best=b8c6  loss=0
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4  best=d5e4  loss=0
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5  best=g8f6  loss=11
+ok    1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6  best=f5g6  loss=0
+ok    1.e4 c6 2.Nf3 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.Nc3 d5  best=d7d5  loss=0
+ok    1.e4 c6 2.Nc3 d5 3.Nf3 Bg4  best=d5e4  loss=4
+ok    1.e4 c6 2.Bc4 d5  best=d7d5  loss=0
+# src/openings/data/slav.json (slav)
+ok    1.d4 d5  best=g8f6  loss=4
+ok    1.d4 d5 2.c4 c6  best=e7e6  loss=2
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6  best=g8f6  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4  best=d5c4  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.a4 Bf5  best=c8f5  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.a4 Bf5 6.e3 e6  best=f5g6  loss=2
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.e3 b5  best=b7b5  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 dxc4 5.e4 b5  best=b7b5  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.e3 Bf5  best=c8f5  loss=0
+ok    1.d4 d5 2.c4 c6 3.Nc3 Nf6  best=g8f6  loss=0
+ok    1.d4 d5 2.c4 c6 3.cxd5 cxd5  best=c6d5  loss=0
+ok    1.d4 d5 2.c4 c6 3.cxd5 cxd5 4.Nc3 Nf6  best=e7e6  loss=7
+ok    1.d4 d5 2.Bf4 Nf6  best=c7c5  loss=2
+ok    1.d4 d5 2.Bf4 Nf6 3.e3 Bf5  best=c7c5  loss=0
+ok    1.d4 d5 2.Nf3 Nf6  best=e7e6  loss=2
+
+Checked 70 moves, 0 failing (loss >= 150).
+```
