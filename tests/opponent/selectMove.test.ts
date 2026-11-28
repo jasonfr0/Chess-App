@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Chess } from 'chess.js';
 import { selectOpponentMove, adjustOpponentRating } from '../../src/opponent/selectMove';
 import type { Analysis } from '../../src/types';
+import { openingById } from '../../src/openings/registry';
 
 function mulberry32(a: number) {
   return () => {
@@ -72,6 +73,46 @@ describe('selectOpponentMove', () => {
     for (let i = 0; i < 200; i++) {
       const m = selectOpponentMove(fen, a, hist, 'b', { rating: 600, bookChance: 1 }, rng);
       expect(['f1c4', 'f1b5', 'd2d4']).toContain(m);
+    }
+  });
+});
+
+describe('selectOpponentMove: practice games', () => {
+  const italian = openingById('italian')!;
+  const after = (sans: string[]) => { const c = new Chess(); sans.forEach((s) => c.move(s)); return c.fen(); };
+
+  it('a steered opponent always plays a taught reply', () => {
+    const hist1 = ['e4'];
+    const fen1 = after(hist1);
+    const a1 = mk(fen1, [['c7c5', 40], ['e7e6', 30], ['d7d5', 20]]);
+    const rng = mulberry32(5);
+    for (let i = 0; i < 200; i++) {
+      const m = selectOpponentMove(fen1, a1, hist1, 'w', { rating: 600, bookChance: 0.7, steer: italian }, rng);
+      expect(m).toBe('e7e5'); // never c5, although the tree has it
+    }
+
+    const hist3 = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'];
+    const fen3 = after(hist3);
+    const a3 = mk(fen3, [['d7d6', 40], ['h7h6', 0]]);
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      seen.add(selectOpponentMove(fen3, a3, hist3, 'w', { rating: 600, bookChance: 0, steer: italian }, rng));
+    }
+    // Bc5, Nf6 and Be7: each chapter's reply, and nothing else.
+    expect([...seen].sort()).toEqual(['f8c5', 'f8e7', 'g8f6']);
+  });
+
+  it('off the chapter paths the opponent plays normally', () => {
+    // 4.O-O (instead of 4.c3) is in the tree, so the ordinary book applies, but on no chapter path.
+    const hist = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'O-O'];
+    const fen = after(hist);
+    const a = mk(fen, [['d7d6', 30], ['a7a6', 20], ['h7h6', -100]]);
+    const steered = mulberry32(6);
+    const plain = mulberry32(6);
+    for (let i = 0; i < 200; i++) {
+      const cfg = { rating: 600, bookChance: 0.7 };
+      expect(selectOpponentMove(fen, a, hist, 'w', { ...cfg, steer: italian }, steered))
+        .toBe(selectOpponentMove(fen, a, hist, 'w', cfg, plain));
     }
   });
 });

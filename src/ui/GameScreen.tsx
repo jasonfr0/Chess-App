@@ -5,6 +5,7 @@ import type { Arrow, CoachMessage } from '../coach/coach';
 import { attackMap } from '../coach/attacks';
 import { SUGGEST_LINES_OFF } from '../profile/attackLines';
 import type { Color, GameMode } from '../types';
+import { openingById } from '../openings/registry';
 import { CoachPanel } from './CoachPanel';
 import { TeachPanel } from './TeachPanel';
 import { HistoryBar, ViewingCard, viewingLabel, viewingStatus } from './HistoryBar';
@@ -100,6 +101,8 @@ function teachArrows(mistake: CoachMessage | null, now: CoachMessage | null): Ar
 }
 
 export const TEACH_LABEL = "Teaching game · doesn't count toward your level";
+/** A practice game's label: the teaching label with the opening's name. */
+export const practiceLabel = (openingName: string) => `Teaching game · ${openingName} · doesn't count toward your level`;
 export const TEACH_NOTE = "The coach shows you good moves before you play. These games don't count toward your level.";
 const GAME_TYPES: { mode: GameMode; label: string }[] = [{ mode: 'play', label: 'Play' }, { mode: 'teach', label: 'Play to learn' }];
 
@@ -112,6 +115,7 @@ export function GameScreen({ coachOffline, ...deps }: Props) {
   const [gameType, setGameType] = useState<GameMode>('play');
   const { game, phase, watching, viewPly } = view;
   const teaching = view.mode === 'teach';
+  const practiceOpening = view.practice ? openingById(view.practice) : undefined;
   const fen = game?.fen();
   const history = game?.history() ?? [];
   const viewing = viewPly !== null && viewPly >= -1 && viewPly < history.length && history.length > 0;
@@ -193,7 +197,7 @@ export function GameScreen({ coachOffline, ...deps }: Props) {
 
   return (
     <div className="game">
-      {teaching && game && <p className="teach-label">{TEACH_LABEL}</p>}
+      {teaching && game && <p className="teach-label">{practiceOpening ? practiceLabel(practiceOpening.name) : TEACH_LABEL}</p>}
       {clockRow(opponentColor, 'Opponent')}
       <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
         data-squares={deco.marks.join(' ')}

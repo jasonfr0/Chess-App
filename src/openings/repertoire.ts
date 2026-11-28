@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import type { Color } from '../types';
+import { chapterSteps } from '../teach/lesson';
 import { positionKey } from './names';
 import { DEFAULT_SELECTION, normalizeSelection, openingById } from './registry';
 import type { Opening, RepertoireNode, Selection, Slot } from './types';
@@ -109,4 +110,34 @@ export function teachLookup(
   const found = positions[userColor].get(positionKey(fen));
   if (!found) return null;
   return { hit: { node: found.node, lineName: found.lineName, inBook: true }, path: [...found.path], transposed: true };
+}
+
+/** Per opening: the opponent moves its chapters teach, by the positionKey of the position before them. */
+const chapterIndex = new WeakMap<Opening, Map<string, { san: string; main: boolean }[]>>();
+
+function indexChapters(opening: Opening): Map<string, { san: string; main: boolean }[]> {
+  const out = new Map<string, { san: string; main: boolean }[]>();
+  opening.chapters.forEach((chapter, c) => {
+    // The tree nodes along the path, for their main flags (step i plays path[i]).
+    let level = opening.tree;
+    chapterSteps(opening, c).forEach((step, i) => {
+      const node = level.find((n) => n.san === chapter.path[i])!;
+      level = node.children;
+      if (step.by !== 'opponent') return;
+      const key = positionKey(step.fenBefore);
+      const replies = out.get(key) ?? [];
+      const known = replies.find((r) => r.san === step.san);
+      if (known) known.main ||= node.main === true;
+      else replies.push({ san: step.san, main: node.main === true });
+      out.set(key, replies);
+    });
+  });
+  return out;
+}
+
+/** Opponent moves (SAN) taught by any chapter of `opening` from this position, matched by position; main-line moves flagged. */
+export function chapterReplies(opening: Opening, fen: string): { san: string; main: boolean }[] {
+  let index = chapterIndex.get(opening);
+  if (!index) { index = indexChapters(opening); chapterIndex.set(opening, index); }
+  return (index.get(positionKey(fen)) ?? []).map((r) => ({ ...r }));
 }

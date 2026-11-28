@@ -28,6 +28,8 @@ export interface SavedGame {
   mode?: GameMode;
   /** The openings this game was started with; absent in older games (= the defaults). */
   selection?: Selection;
+  /** A practice game: the id of the opening the opponent stays in (absent = not a practice game). */
+  practice?: string;
 }
 
 export interface Db {
@@ -87,6 +89,7 @@ const gameSchema = z.object({
   userMoves: z.number().optional(),
   mode: z.enum(['play', 'teach']).optional(),
   selection: selectionSchema.optional(),
+  practice: z.string().optional(),
   result: z.object({
     winner: z.enum(['w', 'b']).nullable(),
     reason: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_move', 'insufficient', 'resign', 'timeout']),

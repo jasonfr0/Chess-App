@@ -230,6 +230,16 @@ describe('db', () => {
     expect((await b.getGame('a'))!.selection).toEqual(sel);
   });
 
+  it('round-trips SavedGame.practice', async () => {
+    const a = await openDb(fresh());
+    await a.saveGame({ ...game('a'), mode: 'teach', practice: 'caro-kann' });
+    await a.saveGame(game('b'));
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getGame('a'))!.practice).toBe('caro-kann');
+    expect((await b.getGame('b'))!.practice).toBeUndefined();
+  });
+
   it('a backup with an unknown opening id imports', async () => {
     // Ids are normalised when used, not rejected: a backup from a newer version still loads.
     const sel = { white: 'from-the-future', black_e4: 'e5', black_d4: 'qgd' };

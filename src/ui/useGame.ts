@@ -7,8 +7,9 @@ import { GameState } from '../game/gameState';
 import { adjustOpponentRating, selectOpponentMove } from '../opponent/selectMove';
 import { areaOf } from '../coach/classify';
 import { activateSelection, lookup } from '../openings/repertoire';
-import { normalizeSelection } from '../openings/registry';
+import { normalizeSelection, openingById } from '../openings/registry';
 import type { Selection } from '../openings/types';
+import { userColorOf } from '../teach/lesson';
 import { levelFor, recordMove, recordTeachTheme } from '../profile/profile';
 import { levelChangeText, reviewLevels, suggestClock } from '../profile/weaning';
 import { suggestLinesOff } from '../profile/attackLines';
@@ -49,6 +50,8 @@ export interface GameView {
   phase: Phase;
   /** Play, or a teaching game ("Play to learn"), which never counts toward the assessment. 'play' before a game. */
   mode: GameMode;
+  /** A practice game (always a teaching game): the id of the opening the opponent stays in; else null. */
+  practice: string | null;
   game: GameState | null;
   /** Latest pre-move coaching for the current position. */
   coachMsg: CoachMessage | null;
@@ -105,7 +108,11 @@ export interface GameView {
 }
 
 export interface GameActions {
-  start(choice: Color | 'random', mode?: GameMode): void;
+  /**
+   * With `practice` (an opening id), a practice game: a teaching game in the colour that opening is
+   * for, whatever `choice` and `mode` say, with that opening in its slot of the game's selection.
+   */
+  start(choice: Color | 'random', mode?: GameMode, practice?: string): void;
   /** Returns true if the move was played. */
   userMove(uci: string): boolean;
   choosePromotion(piece: 'q' | 'r' | 'b' | 'n'): void;
@@ -152,7 +159,7 @@ const BOOK_CHANCE = 0.7;
 const CLOCK_TICK_MS = 200;
 
 const INITIAL: GameView = {
-  phase: 'loading', mode: 'play', game: null, coachMsg: null, consequence: null, mistake: null, hints: null, hintHighlight: [],
+  phase: 'loading', mode: 'play', practice: null, game: null, coachMsg: null, consequence: null, mistake: null, hints: null, hintHighlight: [],
   promotion: null, clock: null, result: null, recap: null, levelNotes: [], clockSuggestion: false, linesOffSuggestion: false,
   lastMove: null, lastMoveOpen: false, questionsShownFor: null, nudgeFor: null, betterShownFor: null,
   viewPly: null, newMoveWhileViewing: false, watching: null, watchedLine: null, watchedTakeBackFor: null, reveal: null, showMeFor: null,
@@ -246,6 +253,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     const record: SavedGame = {
       id, startedAt, userColor: game.userColor, moves: game.toJSON().moves, verdicts: [...verdicts],
       result: view.current.result, selection,
+      ...(view.current.practice ? { practice: view.current.practice } : {}),
       // Teaching games track no move counts (they feed no suggestion).
       ...(teaching() ? { mode: 'teach' as const } : { userMoves, attackLinesMoves }),
     };
@@ -382,9 +390,10 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     }
     if (g !== gen.current) return;
     const sans = game.history().map((m) => m.san);
+    const steer = view.current.practice ? openingById(view.current.practice) : undefined;
     const uci = selectOpponentMove(
       fen, analysis, sans, game.userColor,
-      { rating: settings.current.opponentRating, bookChance: BOOK_CHANCE }, d.current.rng,
+      { rating: settings.current.opponentRating, bookChance: BOOK_CHANCE, ...(steer ? { steer } : {}) }, d.current.rng,
     );
     game.play(uci);
     save();
@@ -442,9 +451,11 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
 
   const load = (
     game: GameState, id: string, startedAt: number, verdicts: Verdict[],
-    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'mode' | 'selection'>,
+    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'mode' | 'selection' | 'practice'>,
   ) => {
     const mode = saved?.mode ?? 'play';
+    // Practice games are teaching games; an opening id this version does not know steers nothing.
+    const practice = mode === 'teach' && saved?.practice && openingById(saved.practice) ? saved.practice : null;
     // The game's own openings (absent in older games = the defaults), before any coach or opponent call.
     const selection = normalizeSelection(saved?.selection);
     activateSelection(selection);
@@ -456,7 +467,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     };
     const minutes = settings.current.clockMinutes;
     set({
-      ...INITIAL, phase: 'loading', mode, game,
+      ...INITIAL, phase: 'loading', mode, practice, game,
       clock: minutes && mode === 'play' ? { w: minutes * 60_000, b: minutes * 60_000 } : null,
     });
     afterPositionChange();
@@ -513,21 +524,29 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
   }, [ticking]);
 
   const actions: GameActions = {
-    start(choice, mode = 'play') {
+    start(choice, chosenMode = 'play', practiceId) {
       stopWork();
-      const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
       const { db, startFen } = d.current;
+      // A custom start position is never a practice game.
+      const opening = practiceId && !startFen ? openingById(practiceId) : undefined;
+      const mode: GameMode = opening ? 'teach' : chosenMode;
+      const color: Color = opening ? userColorOf(opening) : choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
       const game = new GameState(color, startFen);
       const id = `game-${Date.now()}`;
       const startedAt = Date.now();
-      const selection = normalizeSelection(settings.current.repertoire);
+      // A practice game plays its opening in its slot; the setting itself is left alone.
+      const selection = { ...normalizeSelection(settings.current.repertoire), ...(opening ? { [opening.slot]: opening.id } : {}) };
+      const practice = opening ? { practice: opening.id } : {};
       if (!startFen) {
-        db.saveGame({ id, startedAt, userColor: color, moves: [], verdicts: [], result: null, selection, ...(mode === 'teach' ? { mode } : {}) })
+        db.saveGame({
+          id, startedAt, userColor: color, moves: [], verdicts: [], result: null, selection,
+          ...(mode === 'teach' ? { mode } : {}), ...practice,
+        })
           .then(() => db.setCurrentGame(id))
           .then(() => d.current.onGameListChanged?.())
           .catch(ignore);
       }
-      load(game, id, startedAt, [], { mode, selection });
+      load(game, id, startedAt, [], { mode, selection, ...practice });
     },
 
     userMove(uci) {
