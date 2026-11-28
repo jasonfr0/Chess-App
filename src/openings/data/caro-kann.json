@@ -260,7 +260,7 @@
         "Bg6"
       ],
       "prompts": {
-        "1": "Move your c-pawn one square, so it can support your d-pawn later.",
+        "1": "Get a pawn ready to support your d-pawn, without blocking your light-squared bishop.",
         "9": "Keep your bishop safe while it still aims at White's pawn on c2."
       },
       "summary": "Your bishop on g6 is safe outside your pawns, and White has only one pawn in the center. Your first two moves start every chapter."
@@ -279,7 +279,7 @@
         "e6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move your c-pawn one square.",
+        "1": "Begin with the moves from the first chapter. Get a pawn ready to support your d-pawn, without blocking your light-squared bishop.",
         "5": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
         "7": "Support your pawn on d5 with another pawn, and open a path for your bishop on f8."
       },
@@ -301,7 +301,7 @@
         "e6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move your c-pawn one square.",
+        "1": "Begin with the moves from the first chapter. Get a pawn ready to support your d-pawn, without blocking your light-squared bishop.",
         "5": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
         "9": "Support your pawn on d5 with another pawn, and open a path for your bishop on f8."
       },
@@ -321,7 +321,7 @@
         "Nc6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move your c-pawn one square."
+        "1": "Begin with the moves from the first chapter. Get a pawn ready to support your d-pawn, without blocking your light-squared bishop."
       },
       "summary": "Your pawn on d5 holds the center, and your knight on c6 attacks the pawn on d4. Next, get your other knight and your light-squared bishop out."
     }

@@ -182,7 +182,7 @@
   "intro": [
     {
       "title": "What 1…e5 is for",
-      "text": "When White pushes the e-pawn two squares, you do the same. Your pawn claims your share of the center, and your knights and bishops get room to come out fast."
+      "text": "When White pushes the e-pawn two squares, you do the same. Your pawn claims your share of the center and opens a path for your queen and your dark-squared bishop."
     },
     {
       "title": "The setup to aim for",
@@ -211,7 +211,7 @@
   "chapters": [
     {
       "id": "first-moves",
-      "title": "The first moves and the main line",
+      "title": "When White's bishop aims at f7",
       "path": [
         "e4",
         "e5",
@@ -223,10 +223,30 @@
         "Nf6"
       ],
       "prompts": {
-        "1": "Move the pawn in front of your king two squares, so it claims your share of the center.",
+        "1": "Claim your share of the center with the pawn in front of your king.",
         "3": "Get a knight out so it protects your pawn on e5."
       },
       "summary": "Your bishop on c5 aims at f2, and your knight on f6 attacks the pawn on e4. Your first two moves start every chapter."
+    },
+    {
+      "id": "italian-quiet",
+      "title": "When White guards the pawn on e4",
+      "path": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bc4",
+        "Bc5",
+        "d3",
+        "Nf6"
+      ],
+      "prompts": {
+        "1": "Begin with the moves from the first chapter. Claim your share of the center with the pawn in front of your king.",
+        "3": "Get a knight out so it protects your pawn on e5.",
+        "7": "Get a knight out toward the center, where it attacks White's pawn on e4."
+      },
+      "summary": "Your bishop on c5 aims at f2, and your knight on f6 attacks the pawn on e4, which White's pawn on d3 guards. Next, get your king safe."
     },
     {
       "id": "ruy-lopez",
@@ -242,10 +262,10 @@
         "Nf6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your king two squares.",
+        "1": "Begin with the moves from the first chapter. Claim your share of the center with the pawn in front of your king.",
         "3": "Get a knight out so it protects your pawn on e5."
       },
-      "summary": "White's bishop stepped back but still aims at your knight on c6. Your knight on f6 attacks the pawn on e4, so next get your bishop out and your king safe."
+      "summary": "White's bishop stepped back but still aims at your knight on c6. Your knight on f6 attacks the pawn on e4, so next get your dark-squared bishop out and your king safe."
     },
     {
       "id": "ruy-lopez-exchange",
@@ -261,7 +281,7 @@
         "dxc6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your king two squares.",
+        "1": "Begin with the moves from the first chapter. Claim your share of the center with the pawn in front of your king.",
         "3": "Get a knight out so it protects your pawn on e5."
       },
       "summary": "Your queen and your bishop on c8 now have open lines. If White's knight takes your pawn on e5, your queen can come out and attack both the knight and the pawn on e4."
@@ -280,9 +300,9 @@
         "Nf6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your king two squares.",
+        "1": "Begin with the moves from the first chapter. Claim your share of the center with the pawn in front of your king.",
         "3": "Get a knight out so it protects your pawn on e5.",
-        "5": "White's pawn attacks your pawn on e5. Take White's pawn with yours, so the center opens and your pieces can come out."
+        "5": "White's pawn attacks yours. Open the center so your pieces can come out, by trading your attacked pawn for White's pawn."
       },
       "summary": "You traded your e-pawn for White's d-pawn, and your knight on f6 attacks the pawn on e4. Next, get a bishop out and your king safe."
     }

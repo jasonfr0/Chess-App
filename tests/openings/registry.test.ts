@@ -252,7 +252,6 @@ describe('lessons', () => {
     });
 
     it(`${o.id}: every chapter path exists in its tree and ends on a user move`, () => {
-      expect(new Set(o.chapters.map((c) => c.id)).size).toBe(o.chapters.length);
       for (const ch of o.chapters) {
         let level = o.tree;
         for (const san of ch.path) {

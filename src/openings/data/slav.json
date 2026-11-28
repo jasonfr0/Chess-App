@@ -255,7 +255,7 @@
         "dxc4"
       ],
       "prompts": {
-        "1": "Move the pawn in front of your queen two squares, so it stands up to White's pawn."
+        "1": "Stand up to White's pawn with the pawn in front of your queen."
       },
       "summary": "Your pawn on c4 is an extra pawn for now, and your knight on f6 watches the center. White will usually win the pawn back, so use the time to get your pieces out."
     },
@@ -277,7 +277,7 @@
         "e6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
         "9": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4.",
         "11": "Open a path for your bishop on f8 with a pawn that also guards the d5 square."
       },
@@ -297,7 +297,7 @@
         "Bf5"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
         "7": "Get your light-squared bishop out now, before your e-pawn moves, to a square where it watches e4."
       },
       "summary": "Your bishop on f5 is outside your pawns, while White's pawn on e3 shuts in the bishop on c1. Next, build your pawn wall, and watch your pawn on b7 if White's queen comes out."
@@ -316,7 +316,7 @@
         "Nf6"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares."
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen."
       },
       "summary": "Your pawn on d5 holds the center again, and your knight on f6 guards it. Next, get your other knight and your bishops out."
     }

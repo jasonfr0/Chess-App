@@ -95,11 +95,11 @@
                                 {
                                   "san": "Bd6",
                                   "idea": "Black's bishop comes out and offers to trade itself for your bishop on f4.",
-                                  "plan": "Keep your dark-squared bishop out of the trade, but on the same long line.",
+                                  "plan": "Step your dark-squared bishop back along the same long line, to a square where a pawn takes back if Black trades.",
                                   "children": [
                                     {
                                       "san": "Bg3",
-                                      "idea": "Your bishop on g3 dodges the trade and still watches the same long line. Your pawns on f2 and h2 guard it.",
+                                      "idea": "Your bishop on g3 stays on the same long line, guarded by your pawns on f2 and h2. If Black trades, your h-pawn takes back and opens a path for your rook in the corner.",
                                       "children": [],
                                       "main": true
                                     }
@@ -347,7 +347,7 @@
         "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
         "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5."
       },
-      "summary": "Your bishop on g3 still watches the same long line. If Black trades bishops now, take back with your h-pawn, which opens a path for your rook."
+      "summary": "Your bishop on g3 still watches the same long line, and your pawns on f2 and h2 guard it. If Black trades bishops, take back with your h-pawn, which opens a path for your rook."
     },
     {
       "id": "c5",
@@ -390,9 +390,9 @@
         "2": "Get your dark-squared bishop out early, to a square where it watches e5 and stays outside your pawns.",
         "4": "Support your pawn on d4 with another pawn, and open a path for your light-squared bishop.",
         "6": "Get a knight out toward the center, where it guards your d-pawn and watches e5.",
-        "8": "Get your light-squared bishop out to a quiet square close to your king, so your king can get safe next."
+        "8": "Black's pawn on g6 blocks the line toward h7 that your light-squared bishop used in the whole setup. This time, bring it out to the square right next to your king."
       },
-      "summary": "Your pawns on d4 and e3, your bishop on f4 and your knight on f3 stand just as in every London game, even against Black's bishop on g7. Next, get your king safe."
+      "summary": "Your pawns on d4 and e3, your bishop on f4 and your knight on f3 stand as in the first chapter, and your other bishop is on e2, next to your king. Next, get your king safe."
     }
   ]
 }

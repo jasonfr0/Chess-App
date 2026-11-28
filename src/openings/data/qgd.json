@@ -165,7 +165,7 @@
     },
     {
       "title": "The setup to aim for",
-      "text": "This is the setup to aim for. Rings mark your pawns on d5 and e6, your knight on f6 and your bishop on e7. The arrows show your pawn and knight guarding d5.",
+      "text": "This is the position after four moves each. Rings mark your pawns on d5 and e6, your knight on f6 and your bishop on e7. The arrows show your pawn and knight guarding d5.",
       "fen": "rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 4 5",
       "arrows": [
         {
@@ -204,10 +204,10 @@
         "Be7"
       ],
       "prompts": {
-        "1": "Move the pawn in front of your queen two squares, so it stands up to White's pawn.",
+        "1": "Stand up to White's pawn with the pawn in front of your queen.",
         "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
         "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8.",
-        "7": "Get your dark-squared bishop out to a quiet square close to your king, so your king can get safe next."
+        "7": "Get your dark-squared bishop out to the square right next to your king, so your king can get safe next."
       },
       "summary": "Your pawns on d5 and e6 hold the center, your knight on f6 guards d5, and your bishop on e7 has cleared the way for your king. Next, get your king safe."
     },
@@ -225,12 +225,12 @@
         "Be7"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
         "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
         "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8.",
         "7": "Block the pin with your dark-squared bishop. That also clears the way for your king to get safe."
       },
-      "summary": "Your bishop on e7 blocks the pin, so your knight on f6 is no longer pinned to your queen. Next, get your king safe."
+      "summary": "Your bishop on e7 blocks the pin, so your knight on f6 is no longer pinned to your queen. That is the same setup as in the first chapter, so next get your king safe."
     },
     {
       "id": "exchange",
@@ -246,7 +246,7 @@
         "exd5"
       ],
       "prompts": {
-        "1": "Begin with the moves from the first chapter. Move the pawn in front of your queen two squares.",
+        "1": "Begin with the moves from the first chapter. Stand up to White's pawn with the pawn in front of your queen.",
         "3": "Support your pawn on d5 with another pawn, one that opens a path for your bishop on f8.",
         "5": "Get a knight out that guards your pawn on d5 without blocking your bishop on f8."
       },
