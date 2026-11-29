@@ -59,14 +59,19 @@ function setup(profile: ProfileData = defaultProfile(), isChoice = true, opening
 
 const skipIntro = () => { for (let i = 0; i < italian.intro.length; i++) click('Next'); };
 
-/** Plays chapter `c` from its first user move to its end (the chapter_end screen). */
-function playChapter(c: number) {
-  for (const step of chapterSteps(italian, c)) {
-    if (step.by !== 'user') continue;
+const nextButton = () => screen.queryByRole('button', { name: 'Next' });
+
+/** Plays chapter `c` of `opening` from its first user move to its end (the chapter_end screen), with moves only. */
+function playChapter(c: number, opening = italian) {
+  const steps = chapterSteps(opening, c);
+  const lastUser = steps.map((s) => s.by).lastIndexOf('user');
+  steps.forEach((step, i) => {
+    if (step.by !== 'user') return;
     expect(drop(step.uci)).toBe(true);
-    click('Next');
-    for (let i = 0; i < 4; i++) wait();
-  }
+    // The last chapter's end has its own Next, to the done screen.
+    if (i < lastUser) expect(nextButton()).not.toBeInTheDocument();
+    for (let t = 0; t < 4; t++) wait();
+  });
 }
 
 describe('LessonScreen', () => {
@@ -87,7 +92,7 @@ describe('LessonScreen', () => {
     expect(board.options!.boardOrientation).toBe('white');
   });
 
-  it('a right move shows the idea and Next', () => {
+  it('a right move shows the idea at once and no Next', () => {
     setup();
     skipIntro();
     const step = steps0[firstUser];
@@ -96,8 +101,33 @@ describe('LessonScreen', () => {
     expect(coach()).toHaveTextContent(step.idea);
     if (step.name) expect(coach()).toHaveTextContent(`This is the ${step.name}.`);
     expect(fen()).toBe(step.fenAfter);
-    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
+    expect(nextButton()).not.toBeInTheDocument();
     expect(board.options!.allowDragging).toBe(false);
+  });
+
+  it("the last move's explanation stays while the next move is asked, and is replaced by the next right move", () => {
+    setup();
+    skipIntro();
+    const step = steps0[firstUser];
+    const reply = steps0[firstUser + 1];
+    const nextUser = steps0[firstUser + 2];
+    drop(step.uci);
+    wait();
+    expect(coach()).toHaveTextContent(nextUser.prompt!);
+    expect(screen.getByRole('heading', { name: 'Your last move' })).toBeInTheDocument();
+    expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
+    expect(coach()).toHaveTextContent(step.idea);
+    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
+    expect(nextButton()).not.toBeInTheDocument();
+    // A wrong try keeps it.
+    drop('a2a3');
+    expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
+    expect(coach()).toHaveTextContent(WRONG);
+    expect(drop(nextUser.uci)).toBe(true);
+    expect(coach()).toHaveTextContent(`✓ ${nextUser.san}.`);
+    expect(coach()).toHaveTextContent(nextUser.idea);
+    expect(coach()).not.toHaveTextContent(`✓ ${step.san}.`);
+    expect(coach()).not.toHaveTextContent(WRONG);
   });
 
   it('a wrong move shows Not that one. and keeps the board', () => {
@@ -138,19 +168,29 @@ describe('LessonScreen', () => {
     const reply = steps0[firstUser + 1];
     expect(reply.by).toBe('opponent');
     drop(step.uci);
-    click('Next');
-    expect(fen()).toBe(reply.fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
+    // The move stays on its own while the reply waits its pause; input waits too.
+    expect(fen()).toBe(step.fenAfter);
+    expect(coach()).not.toHaveTextContent('They play');
+    expect(screen.queryByRole('heading', { name: 'Now' })).not.toBeInTheDocument();
     expect(board.options!.allowDragging).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    expect(nextButton()).not.toBeInTheDocument();
     const nextUser = steps0[firstUser + 2];
     expect(drop(nextUser.uci)).toBe(false);
     tap(nextUser.uci.slice(0, 2), 'wN');
     tap(nextUser.uci.slice(2, 4), null);
+    expect(fen()).toBe(step.fenAfter);
+    expect(coach()).not.toHaveTextContent(nextUser.prompt!);
+    wait(599);
+    expect(fen()).toBe(step.fenAfter);
+    expect(board.options!.allowDragging).toBe(false);
+    // The reply lands with its line and the next prompt, and input opens at once.
+    wait(1);
     expect(fen()).toBe(reply.fenAfter);
-    wait();
+    expect(screen.getByRole('heading', { name: 'Now' })).toBeInTheDocument();
+    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
     expect(coach()).toHaveTextContent(nextUser.prompt!);
-    expect(coach()).not.toHaveTextContent('✓');
+    expect(nextButton()).not.toBeInTheDocument();
+    expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
     expect(board.options!.allowDragging).toBe(true);
     expect(drop(nextUser.uci)).toBe(true);
   });
@@ -166,6 +206,34 @@ describe('LessonScreen', () => {
     expect(saved.lessons?.italian.finishedAt).toBeUndefined();
     click('Next chapter');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 2 of ${italian.chapters.length}: ${italian.chapters[1].title}`);
+    // The new chapter starts without the last chapter's move.
+    expect(screen.queryByRole('heading', { name: 'Your last move' })).not.toBeInTheDocument();
+    expect(coach()).not.toHaveTextContent('✓');
+  });
+
+  it('a whole chapter is played with moves only and ends on the last move, the summary and Next chapter', () => {
+    setup();
+    skipIntro();
+    const lastUser = steps0.map((s) => s.by).lastIndexOf('user');
+    for (const step of steps0.slice(0, lastUser)) {
+      if (step.by !== 'user') continue;
+      expect(drop(step.uci)).toBe(true);
+      expect(nextButton()).not.toBeInTheDocument();
+      for (let i = 0; i < 4; i++) wait();
+      expect(nextButton()).not.toBeInTheDocument();
+    }
+    const last = steps0[lastUser];
+    expect(drop(last.uci)).toBe(true);
+    // At once: no tap and no wait.
+    expect(coach()).toHaveTextContent(`✓ ${last.san}.`);
+    expect(coach()).toHaveTextContent(last.idea);
+    if (last.name) expect(coach()).toHaveTextContent(`This is the ${last.name}.`);
+    expect(coach()).toHaveTextContent(italian.chapters[0].summary);
+    const text = coach().textContent!;
+    expect(text.indexOf(last.idea)).toBeLessThan(text.indexOf(italian.chapters[0].summary));
+    expect(nextButton()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next chapter' })).toBeInTheDocument();
+    expect(fen()).toBe(last.fenAfter);
   });
 
   it('history arrows step back through the chapter, read-only', () => {
@@ -200,29 +268,29 @@ describe('LessonScreen', () => {
     expect(onUse).toHaveBeenCalledWith('italian');
   });
 
-  it('a fast second tap on Next does not skip the chapter summary', () => {
+  it("a fast extra move during the opponent's reply cannot skip or double-advance", () => {
     setup();
     skipIntro();
-    const steps = chapterSteps(italian, 0);
-    const lastUser = steps.map((s) => s.by).lastIndexOf('user');
-    for (const step of steps.slice(0, lastUser)) {
-      if (step.by !== 'user') continue;
-      drop(step.uci);
-      click('Next');
-      for (let i = 0; i < 4; i++) wait();
-    }
-    drop(steps[lastUser].uci);
-    click('Next');
-    expect(coach()).toHaveTextContent(italian.chapters[0].summary);
-    // The second tap of a double tap lands on Next chapter: ignored.
+    const step = steps0[firstUser];
+    const nextUser = steps0[firstUser + 2];
+    expect(drop(step.uci)).toBe(true);
+    // The same move again, and the next one, before the reply lands: both refused.
+    expect(drop(step.uci)).toBe(false);
     wait(100);
-    click('Next chapter');
-    expect(coach()).toHaveTextContent(italian.chapters[0].summary);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 1 of ${italian.chapters.length}`);
-    // A deliberate tap a moment later works.
-    wait(300);
-    click('Next chapter');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 2 of ${italian.chapters.length}`);
+    expect(drop(nextUser.uci)).toBe(false);
+    tap(nextUser.uci.slice(0, 2), 'wN');
+    tap(nextUser.uci.slice(2, 4), null);
+    expect(coach()).not.toHaveTextContent(`✓ ${nextUser.san}.`);
+    wait(499);
+    expect(drop(nextUser.uci)).toBe(false);
+    expect(coach()).not.toHaveTextContent(nextUser.prompt!);
+    wait(1);
+    // The reply has landed: one step on, not two.
+    expect(fen()).toBe(nextUser.fenBefore);
+    expect(coach()).toHaveTextContent(nextUser.prompt!);
+    expect(coach()).toHaveTextContent(`✓ ${step.san}.`);
+    expect(board.options!.allowDragging).toBe(true);
+    expect(drop(nextUser.uci)).toBe(true);
   });
 
   it('a Black lesson: the board faces Black and White\'s first move is played through', () => {
@@ -232,17 +300,31 @@ describe('LessonScreen', () => {
     setup(defaultProfile(), true, e5);
     expect(board.options!.boardOrientation).toBe('black');
     for (let i = 0; i < e5.intro.length; i++) click('Next');
-    // White's first move shows on its own, with its line, and input waits.
-    expect(fen()).toBe(steps[0].fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${steps[0].san}: ${steps[0].idea}`);
-    expect(coach()).not.toHaveTextContent(steps[1].prompt!);
+    // White's first move waits its pause, and input waits with it.
+    expect(fen()).toBe(steps[0].fenBefore);
+    expect(coach()).not.toHaveTextContent('They play');
     expect(board.options!.allowDragging).toBe(false);
     expect(drop(steps[1].uci)).toBe(false);
     wait();
+    // It lands with its line and the prompt together.
+    expect(fen()).toBe(steps[0].fenAfter);
+    expect(coach()).toHaveTextContent(`They play ${steps[0].san}: ${steps[0].idea}`);
     expect(coach()).toHaveTextContent(steps[1].prompt!);
     expect(board.options!.allowDragging).toBe(true);
     expect(drop(steps[1].uci)).toBe(true);
     expect(coach()).toHaveTextContent(`✓ ${steps[1].san}.`);
+    expect(nextButton()).not.toBeInTheDocument();
+    // White's reply is paced too, and input waits for it.
+    const reply = steps[2];
+    expect(reply.by).toBe('opponent');
+    expect(fen()).toBe(steps[1].fenAfter);
+    expect(drop(steps[3].uci)).toBe(false);
+    wait();
+    expect(fen()).toBe(reply.fenAfter);
+    expect(coach()).toHaveTextContent(`They play ${reply.san}: ${reply.idea}`);
+    expect(coach()).toHaveTextContent(steps[3].prompt!);
+    expect(coach()).toHaveTextContent(`✓ ${steps[1].san}.`);
+    expect(drop(steps[3].uci)).toBe(true);
   });
 
   it('a chapter reached with Next chapter plays its opening moves through', () => {
@@ -253,21 +335,18 @@ describe('LessonScreen', () => {
     expect(fen()).toBe(steps1[1].fenBefore);
     expect(board.options!.allowDragging).toBe(true);
     // Finish chapter 2 and go on to chapter 3: its opening move is played through.
-    for (const step of steps1) {
-      if (step.by !== 'user') continue;
-      expect(drop(step.uci)).toBe(true);
-      click('Next');
-      for (let i = 0; i < 4; i++) wait();
-    }
+    playChapter(1, e5);
     expect(coach()).toHaveTextContent(e5.chapters[1].summary);
     click('Next chapter');
     const steps2 = chapterSteps(e5, 2);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Lesson 3 of ${e5.chapters.length}`);
-    expect(fen()).toBe(steps2[0].fenAfter);
-    expect(coach()).toHaveTextContent(`They play ${steps2[0].san}: ${steps2[0].idea}`);
+    expect(fen()).toBe(steps2[0].fenBefore);
+    expect(coach()).not.toHaveTextContent('✓');
+    expect(coach()).not.toHaveTextContent('They play');
     expect(board.options!.allowDragging).toBe(false);
     wait();
     expect(fen()).toBe(steps2[1].fenBefore);
+    expect(coach()).toHaveTextContent(`They play ${steps2[0].san}: ${steps2[0].idea}`);
     expect(coach()).toHaveTextContent(steps2[1].prompt!);
     expect(board.options!.allowDragging).toBe(true);
   });
@@ -276,6 +355,15 @@ describe('LessonScreen', () => {
     const e5 = openingById('e5')!;
     setup(defaultProfile(), true, e5);
     for (let i = 0; i < e5.intro.length; i++) click('Next');
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    cleanup();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaving during the opponent's reply to a move clears its timer", () => {
+    setup();
+    skipIntro();
+    drop(steps0[firstUser].uci);
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     cleanup();
     expect(vi.getTimerCount()).toBe(0);

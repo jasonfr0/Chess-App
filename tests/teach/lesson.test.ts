@@ -10,11 +10,11 @@ const START = new Chess().fen();
 const italian = openingById('italian')!;
 const fenOf = (sans: string[]) => { const c = new Chess(); for (const s of sans) c.move(s); return c.fen(); };
 
-/** Plays the chapter's user moves through Next until the chapter ends. */
+/** Plays the chapter's user moves, with no Next between them, until the chapter ends. */
 function playChapter(o: Opening, s: LessonState): LessonState {
   while (s.phase === 'move') {
     const step = chapterSteps(o, s.chapterIndex)[s.stepIndex];
-    s = lessonNext(o, lessonMove(o, s, step.uci));
+    s = lessonMove(o, s, step.uci);
   }
   return s;
 }
@@ -63,16 +63,42 @@ describe('lesson', () => {
       expect(s).toMatchObject({ phase: 'intro', introIndex: i });
     }
     s = lessonNext(italian, s);
-    expect(s).toMatchObject({ phase: 'move', chapterIndex: 0, stepIndex: 0, tries: 0, feedback: null, fen: START });
+    expect(s).toMatchObject({ phase: 'move', chapterIndex: 0, stepIndex: 0, tries: 0, feedback: null, fen: START, last: null });
   });
 
-  it('a right move explains and Next asks the next user move', () => {
+  it('a right move goes straight on to the next user move and remembers the move just played', () => {
     let s = lessonNext(italian, { ...startLesson(italian, []), introIndex: italian.intro.length - 1 });
     s = lessonMove(italian, s, 'e2e4');
-    expect(s).toMatchObject({ phase: 'explain', stepIndex: 0, feedback: null, fen: fenOf(['e4']) });
-    s = lessonNext(italian, s);
-    // Black's reply has been played through.
-    expect(s).toMatchObject({ phase: 'move', stepIndex: 2, tries: 0, feedback: null, fen: fenOf(['e4', 'e5']) });
+    // Black's reply has been played through: no stop to explain.
+    expect(s).toMatchObject({ phase: 'move', stepIndex: 2, last: 0, tries: 0, feedback: null, fen: fenOf(['e4', 'e5']) });
+    s = lessonMove(italian, s, 'g1f3');
+    expect(s).toMatchObject({ phase: 'move', stepIndex: 4, last: 2, fen: fenOf(['e4', 'e5', 'Nf3', 'Nc6']) });
+  });
+
+  it('a right move after wrong tries resets the tries', () => {
+    let s = atChapter(italian, 'first-moves');
+    s = lessonMove(italian, s, 'a2a3');
+    expect(s.tries).toBe(1);
+    s = lessonMove(italian, s, 'e2e4');
+    expect(s).toMatchObject({ phase: 'move', stepIndex: 2, last: 0, tries: 0, feedback: null });
+  });
+
+  it("the chapter's last right move ends the chapter by itself", () => {
+    let s = atChapter(italian, 'first-moves');
+    const steps = chapterSteps(italian, s.chapterIndex);
+    const lastUser = steps.map((x) => x.by).lastIndexOf('user');
+    while (s.stepIndex !== lastUser) s = lessonMove(italian, s, steps[s.stepIndex].uci);
+    expect(s.phase).toBe('move');
+    s = lessonMove(italian, s, steps[lastUser].uci);
+    expect(s).toMatchObject({ phase: 'chapter_end', last: lastUser, feedback: null, fen: steps.at(-1)!.fenAfter });
+    expect(finishedChapter(italian, s)).toBe('first-moves');
+  });
+
+  it('Next does nothing while a move is asked', () => {
+    const s = atChapter(italian, 'first-moves');
+    expect(lessonNext(italian, s)).toBe(s);
+    const after = lessonMove(italian, s, 'e2e4');
+    expect(lessonNext(italian, after)).toBe(after);
   });
 
   it('first wrong move gives a hint and keeps the position', () => {
@@ -90,7 +116,7 @@ describe('lesson', () => {
     const hintAt = (chapterId: string, san: string) => {
       let s = atChapter(italian, chapterId);
       const steps = chapterSteps(italian, s.chapterIndex);
-      while (steps[s.stepIndex].san !== san) s = lessonNext(italian, lessonMove(italian, s, steps[s.stepIndex].uci));
+      while (steps[s.stepIndex].san !== san) s = lessonMove(italian, s, steps[s.stepIndex].uci);
       // a2a3 is legal at every step used here and is in no tree.
       const t = lessonMove(italian, s, 'a2a3');
       expect(t.feedback?.kind).toBe('wrong');
@@ -109,14 +135,14 @@ describe('lesson', () => {
     t = lessonMove(italian, t, 'g1f3');
     expect(t).toMatchObject({ phase: 'move', tries: 2, fen: START, feedback: { kind: 'shown', text: 'The move is e4.' } });
     // The user must still play it.
-    expect(lessonMove(italian, t, 'e2e4')).toMatchObject({ phase: 'explain', feedback: null });
+    expect(lessonMove(italian, t, 'e2e4')).toMatchObject({ phase: 'move', stepIndex: 2, last: 0, tries: 0, feedback: null });
   });
 
   it('another tree move is called playable', () => {
     let s = atChapter(italian, 'giuoco-piano');
     const steps = chapterSteps(italian, s.chapterIndex);
     // Play up to c3, where the tree also has O-O.
-    while (steps[s.stepIndex].san !== 'c3') s = lessonNext(italian, lessonMove(italian, s, steps[s.stepIndex].uci));
+    while (steps[s.stepIndex].san !== 'c3') s = lessonMove(italian, s, steps[s.stepIndex].uci);
     const t = lessonMove(italian, s, 'e1g1');
     expect(t.tries).toBe(1);
     expect(t.fen).toBe(s.fen);
@@ -145,8 +171,6 @@ describe('lesson', () => {
   it('moves are ignored outside the move phase', () => {
     const intro = startLesson(italian, []);
     expect(lessonMove(italian, intro, 'e2e4')).toEqual(intro);
-    const explain = lessonMove(italian, atChapter(italian, 'first-moves'), 'e2e4');
-    expect(lessonMove(italian, explain, 'g1f3')).toEqual(explain);
     const end = playChapter(italian, atChapter(italian, 'first-moves'));
     expect(lessonMove(italian, end, 'g8f6')).toEqual(end);
   });
@@ -166,7 +190,8 @@ describe('lesson', () => {
     expect(end).toMatchObject({ phase: 'chapter_end', chapterIndex: 0, fen: fenOf(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4']) });
     expect(finishedChapter(italian, end)).toBe('first-moves');
     const next = lessonNext(italian, end);
-    expect(next).toMatchObject({ phase: 'move', chapterIndex: 1, stepIndex: 0, tries: 0, feedback: null, fen: START });
+    // A new chapter forgets the last chapter's move.
+    expect(next).toMatchObject({ phase: 'move', chapterIndex: 1, stepIndex: 0, tries: 0, feedback: null, fen: START, last: null });
     expect(finishedChapter(italian, next)).toBeNull();
   });
 
@@ -208,10 +233,10 @@ describe('lesson', () => {
     let s = startLesson(black, ['other']);
     expect(s).toMatchObject({ phase: 'move', chapterIndex: 0, stepIndex: 1, fen: fenOf(['e4']) });
     expect(chapterSteps(black, 0)[1].prompt).toBe('Take your share of the center.');
-    s = lessonNext(black, lessonMove(black, s, 'e7e5'));
-    expect(s).toMatchObject({ phase: 'move', stepIndex: 3, fen: fenOf(['e4', 'e5', 'Nf3']) });
-    s = lessonNext(black, lessonMove(black, s, 'b8c6'));
-    expect(s.phase).toBe('chapter_end');
+    s = lessonMove(black, s, 'e7e5');
+    expect(s).toMatchObject({ phase: 'move', stepIndex: 3, last: 1, fen: fenOf(['e4', 'e5', 'Nf3']) });
+    s = lessonMove(black, s, 'b8c6');
+    expect(s).toMatchObject({ phase: 'chapter_end', last: 3 });
     expect(lessonNext(black, s).phase).toBe('done');
   });
 });

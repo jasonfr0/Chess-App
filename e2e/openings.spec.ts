@@ -59,17 +59,21 @@ test('runs a lesson chapter and plays it', async ({ page }) => {
   await expect(page.getByText(/^Not that one\./)).toBeVisible();
   expect(await boardFen(page)).toBe(start);
 
+  // Moves only: no Next between them.
   for (const san of white) {
     await playSan(page, san);
     await expect(page.getByText(`✓ ${san}.`)).toBeVisible();
-    await next.click();
-    // Black's reply plays on its own (600 ms pause), then the next question appears.
+    await expect(next).toHaveCount(0);
     if (san !== white[white.length - 1]) {
+      // Black's reply plays by itself after a 600 ms pause, with the next question under the last move.
       await expect(page.getByText(/^They play /)).toBeVisible();
       await expect(page.locator('.coach-text p.prompt')).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(`✓ ${san}.`)).toBeVisible();
+      await expect(next).toHaveCount(0);
     }
   }
   await expect(page.getByRole('button', { name: 'Next chapter' })).toBeVisible({ timeout: 10_000 });
+  await expect(next).toHaveCount(0);
 
   await page.reload();
   await openOpenings(page);
