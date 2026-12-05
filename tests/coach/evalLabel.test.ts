@@ -14,20 +14,22 @@ const analysis = (fen: string, score: { cp: number | null; mate: number | null }
 describe('evalLabel', () => {
   it('names the thresholds for the user', () => {
     expect(evalLabel(cp(0))).toBe('Even');
-    expect(evalLabel(cp(59))).toBe('Even');
-    expect(evalLabel(cp(60))).toBe("You're a little ahead");
-    expect(evalLabel(cp(199))).toBe("You're a little ahead");
-    expect(evalLabel(cp(200))).toBe("You're ahead");
-    expect(evalLabel(cp(599))).toBe("You're ahead");
-    expect(evalLabel(cp(600))).toBe("You're winning");
+    expect(evalLabel(cp(79))).toBe('Even');
+    expect(evalLabel(cp(80))).toBe("You're a little ahead");
+    expect(evalLabel(cp(299))).toBe("You're a little ahead");
+    expect(evalLabel(cp(300))).toBe("You're ahead");
+    expect(evalLabel(cp(899))).toBe("You're ahead");
+    expect(evalLabel(cp(900))).toBe("You're winning");
   });
   it('names the thresholds for the opponent', () => {
-    expect(evalLabel(cp(-59))).toBe('Even');
-    expect(evalLabel(cp(-60))).toBe("They're a little ahead");
-    expect(evalLabel(cp(-199))).toBe("They're a little ahead");
-    expect(evalLabel(cp(-200))).toBe("They're ahead");
-    expect(evalLabel(cp(-599))).toBe("They're ahead");
-    expect(evalLabel(cp(-600))).toBe("They're winning");
+    expect(evalLabel(cp(-0))).toBe('Even');
+    expect(evalLabel(cp(-79))).toBe('Even');
+    expect(evalLabel(cp(-80))).toBe("They're a little ahead");
+    expect(evalLabel(cp(-299))).toBe("They're a little ahead");
+    expect(evalLabel(cp(-300))).toBe("They're ahead");
+    expect(evalLabel(cp(-899))).toBe("They're ahead");
+    expect(evalLabel(cp(-900))).toBe("They're winning");
+    expect(evalLabel(cp(-665))).toBe("They're ahead"); // one hanging bishop, as this engine reports it
   });
   it('names a forced mate for and against', () => {
     expect(evalLabel(mate(3))).toBe('You can force checkmate in 3');

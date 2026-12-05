@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import type { Arrow, CoachMessage } from '../coach/coach';
 import { attackMap } from '../coach/attacks';
 import { SUGGEST_LINES_OFF } from '../profile/attackLines';
+import { SUGGEST_EVAL_OFF } from '../profile/evalBar';
 import type { Color, GameMode } from '../types';
 import { openingById } from '../openings/registry';
 import { CoachPanel } from './CoachPanel';
@@ -176,11 +177,13 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
   // Attack lines on the board during this decision: a move from this position counts as made with them.
   const linesDisplayed = live && isUserTurn && deps.settings.attackLines && !!fen;
   useEffect(() => { if (linesDisplayed && fen) actions.linesShown(fen); }, [linesDisplayed, fen]);
-  // The evaluation bar: during the game and in history view (the watch player's lines have no value).
+  // The evaluation bar: during the game and in history view. The Watch player's lines have no value, so
+  // there the row stays (the board does not move) but blank.
   const barPhase = phase === 'user' || phase === 'checking' || phase === 'opponent' || phase === 'mistake';
-  const showEvalBar = !!deps.settings.evalBar && !!game && !watchPly && (viewing || barPhase);
-  // Shown during this decision: a move from this position counts as made with it, like attack lines.
-  const evalDisplayed = showEvalBar && live && isUserTurn && !!fen;
+  const evalBarRow = !!deps.settings.evalBar && !!game && (viewing || barPhase);
+  // Values shown during this decision (live or any history position): a move from the live position
+  // counts as made with the bar, like attack lines.
+  const evalDisplayed = evalBarRow && !watchPly && isUserTurn && !!fen;
   useEffect(() => { if (evalDisplayed && fen) actions.evalShown(fen); }, [evalDisplayed, fen]);
   const arrows = [...toBoardArrows(shownArrows, colors), ...deco.arrows];
   const arrowNames = [...shownArrows.map((a) => a.color), ...deco.arrows.map(() => 'red')];
@@ -224,7 +227,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
       {/* The board with its clocks and history arrows; anything that belongs right above the board goes before it. */}
       <div className="board-area">
         {clockRow(opponentColor, 'Opponent')}
-        {showEvalBar && <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} />}
+        {evalBarRow && <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
         <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
           data-squares={deco.marks.join(' ')}
         >
@@ -298,8 +301,6 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
           }}
           onNewGame={actions.newGame}
           mode={view.mode}
-          evalOffSuggestion={view.evalOffSuggestion}
-          onDismissEvalOff={actions.dismissEvalOffSuggestion}
         />
       )}
 
@@ -307,6 +308,13 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
         <p className="card lines-suggestion" role="note">
           {SUGGEST_LINES_OFF}{' '}
           <button type="button" onClick={actions.dismissLinesOffSuggestion}>Dismiss</button>
+        </p>
+      )}
+
+      {phase === 'over' && view.evalOffSuggestion && (
+        <p className="card eval-suggestion" role="note">
+          {SUGGEST_EVAL_OFF}{' '}
+          <button type="button" onClick={actions.dismissEvalOffSuggestion}>Dismiss</button>
         </p>
       )}
 

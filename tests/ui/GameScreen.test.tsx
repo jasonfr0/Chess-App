@@ -1015,7 +1015,7 @@ describe('GameScreen board decorations', () => {
 
   it('bar present above the board when on', async () => {
     const coach = fakeCoach();
-    coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['e2e4'], cp: 250, mate: null }] }));
+    coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['e2e4'], cp: 450, mate: null }] }));
     await setup(undefined, { coach, settings: { ...DEFAULT_SETTINGS, evalBar: true } });
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
     await waitFor(() => expect(board.options?.allowDragging).toBe(true));
@@ -1037,27 +1037,92 @@ describe('GameScreen board decorations', () => {
     await waitFor(async () => expect(await savedGame(db)).toMatchObject({ evalBarMoves: 1, attackLinesMoves: 0, userMoves: 1 }));
   });
 
-  it('suggests turning the bar off at game end, until dismissed', async () => {
-    await setup(undefined, {
-      settings: { ...DEFAULT_SETTINGS, evalBar: true },
-      prepare: async (db) => {
-        for (let i = 1; i <= 2; i++) {
-          await db.saveGame({ id: `g${i}`, startedAt: i, userColor: 'w', moves: [], verdicts: [],
-            result: { winner: 'w', reason: 'checkmate' }, userMoves: 12, evalBarMoves: 12 });
-        }
-        await db.saveGame({ id: 'g3', startedAt: 3, userColor: 'w', verdicts: [], result: null, userMoves: 12, evalBarMoves: 12,
-          moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] });
-        await db.setCurrentGame('g3');
-      },
-    });
+  /** Two finished games played with the bar (and lines, if `lines`), and a third one move from mate. */
+  const barGames = (lines = false) => async (db: Db) => {
+    const counts = { userMoves: 12, evalBarMoves: 12, ...(lines ? { attackLinesMoves: 12 } : {}) };
+    for (let i = 1; i <= 2; i++) {
+      await db.saveGame({ id: `g${i}`, startedAt: i, userColor: 'w', moves: [], verdicts: [],
+        result: { winner: 'w', reason: 'checkmate' }, ...counts });
+    }
+    await db.saveGame({ id: 'g3', startedAt: 3, userColor: 'w', verdicts: [], result: null, ...counts,
+      moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] });
+    await db.setCurrentGame('g3');
+  };
+  const suggestionCard = (text: string) => screen.getByText(text, { exact: false }).closest('.card')! as HTMLElement;
+
+  it('suggests turning the bar off at game end in its own card, until dismissed', async () => {
+    await setup(undefined, { settings: { ...DEFAULT_SETTINGS, evalBar: true }, prepare: barGames() });
     await waitFor(() => expect(board.options?.allowDragging).toBe(true));
     drop('h5', 'f7');
     const recap = await screen.findByRole('region', { name: /game over/i });
-    expect(await within(recap).findByText(SUGGEST_EVAL_OFF)).toBeInTheDocument();
+    await screen.findByText(SUGGEST_EVAL_OFF);
+    const card = suggestionCard(SUGGEST_EVAL_OFF);
+    expect(card).toHaveAttribute('role', 'note');
+    expect(card).toHaveClass('eval-suggestion');
+    expect(recap).not.toContainElement(card);
     expect(screen.queryByText(SUGGEST_LINES_OFF)).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /evaluation|even|ahead|winning|checkmate/i })).not.toBeInTheDocument();
-    fireEvent.click(within(recap).getByRole('button', { name: 'Dismiss' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(SUGGEST_EVAL_OFF)).not.toBeInTheDocument();
+  });
+
+  it('both suggestions qualify: two cards, lines first, each dismissed on its own', async () => {
+    await setup(undefined, { settings: { ...DEFAULT_SETTINGS, evalBar: true, attackLines: true }, prepare: barGames(true) });
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    drop('h5', 'f7');
+    await screen.findByText(SUGGEST_EVAL_OFF);
+    const lines = suggestionCard(SUGGEST_LINES_OFF);
+    const bar = suggestionCard(SUGGEST_EVAL_OFF);
+    expect(lines).not.toBe(bar);
+    expect(lines.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(SUGGEST_EVAL_OFF)).not.toBeInTheDocument();
+    expect(screen.getByText(SUGGEST_LINES_OFF, { exact: false })).toBeInTheDocument();
+  });
+
+  it('a decision that starts while viewing history, with the bar on, is helped even if the bar is then turned off', async () => {
+    const { db, engine, onProfile, setSettings } = await setup(undefined, { settings: { ...DEFAULT_SETTINGS, evalBar: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    engine.hold = true;
+    drop('e2', 'e4');
+    await waitFor(() => expect(engine.calls.some((c) => c.depth === 10)).toBe(true));
+    // Back through the history while the opponent thinks; their reply lands while the user is still looking back.
+    fireEvent.click(screen.getByRole('button', { name: 'Previous move' }));
+    expect(screen.getByRole('img', { name: 'No evaluation yet' })).toBeInTheDocument();
+    act(() => engine.release());
+    await waitFor(() => expect(within(screen.getByLabelText('Moves')).getAllByRole('button')).toHaveLength(2));
+    setSettings(DEFAULT_SETTINGS);
+    fireEvent.click(screen.getByRole('button', { name: 'New move — Back to game' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    onProfile.mockClear();
+    drop('d2', 'd4');
+    await waitFor(() => expect(onProfile).toHaveBeenCalled());
+    expect(lastRecord(onProfile)?.assisted).toBe(true);
+    // e4 (bar on) and d4 (bar shown during this decision).
+    await waitFor(async () => expect(await savedGame(db)).toMatchObject({ userMoves: 2, evalBarMoves: 2 }));
+  });
+
+  it('the Watch player keeps the bar row in place, blank and hidden from screen readers', async () => {
+    const after = fenAfter(START, ['a2a3']);
+    const coach = mistakeCoach('a2a3', plies(after, ['h7h6', 'b2b3']));
+    coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['h7h6'], cp: 450, mate: null }] }));
+    await setup(undefined, { coach, settings: { ...DEFAULT_SETTINGS, evalBar: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    drop('a2', 'a3');
+    await screen.findByRole('alertdialog');
+    expect(screen.getByRole('img', { name: "They're ahead" })).toBeInTheDocument();
+    const row = document.querySelector('.eval-bar');
+    fireEvent.click(screen.getByRole('button', { name: '▶ Watch what happens' }));
+    const blank = document.querySelector('.eval-bar')!;
+    expect(blank).toBe(row); // the same row stays mounted: the board does not move
+    expect(blank).toHaveClass('blank');
+    expect(blank).toHaveAttribute('aria-hidden', 'true');
+    expect(blank.querySelector('.eval-fill')).toBeNull();
+    expect(screen.queryByRole('img', { name: /even|ahead|winning|checkmate|no evaluation/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the card' }));
+    expect(screen.getByRole('img', { name: "They're ahead" })).toBeInTheDocument();
   });
 
   it('shows attack lines during the user\'s turn only', async () => {

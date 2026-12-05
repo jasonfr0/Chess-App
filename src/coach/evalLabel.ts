@@ -33,9 +33,9 @@ export function evalLabel(e: Evaluation): string {
   }
   const cp = e.cp ?? 0;
   const a = Math.abs(cp);
-  if (a < 60) return 'Even';
+  if (a < 80) return 'Even';
   const who = cp > 0 ? "You're" : "They're";
-  if (a < 200) return `${who} a little ahead`;
-  if (a < 600) return `${who} ahead`;
+  if (a < 300) return `${who} a little ahead`;
+  if (a < 900) return `${who} ahead`;
   return `${who} winning`;
 }

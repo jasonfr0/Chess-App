@@ -10,7 +10,7 @@ const fill = (bar: HTMLElement) => bar.querySelector<HTMLElement>('.eval-fill');
 
 describe('EvalBar', () => {
   it('is an image named by its label, with the label shown beside the bar', () => {
-    render(<EvalBar evaluation={{ cp: 250, mate: null }} pending={false} />);
+    render(<EvalBar evaluation={{ cp: 450, mate: null }} pending={false} />);
     const bar = screen.getByRole('img', { name: "You're ahead" });
     expect(bar).toHaveTextContent("You're ahead");
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -36,6 +36,16 @@ describe('EvalBar', () => {
     expect(bar).toHaveTextContent('No evaluation yet');
     expect(bar.querySelector('.eval-track')).not.toBeNull();
     expect(fill(bar)).toBeNull();
+  });
+
+  it('blank keeps the row (same height) with no value, nothing to read and no fill', () => {
+    const { container } = render(<EvalBar evaluation={{ cp: 450, mate: null }} pending={false} blank />);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    const row = container.querySelector('.eval-bar')!;
+    expect(row).toHaveAttribute('aria-hidden', 'true');
+    expect(row).toHaveClass('blank');
+    expect(row.querySelector('.eval-track')).not.toBeNull();
+    expect(row.querySelector('.eval-fill')).toBeNull();
   });
 
   it('pending dims the bar and keeps the last label', () => {
