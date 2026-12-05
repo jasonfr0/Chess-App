@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { TeachPanel } from '../../src/ui/TeachPanel';
 import type { CoachMessage } from '../../src/coach/coach';
 import type { TeachOption } from '../../src/teach/options';
@@ -85,10 +85,33 @@ describe('TeachPanel', () => {
     const noted: TeachOption[] = [{ ...OPTIONS[0], note: 'This is the Italian Game.' }, OPTIONS[1]];
     renderPanel(teach('show', noted));
     const items = screen.getAllByRole('listitem');
-    expect(items[0].querySelector('.option-text')?.textContent)
+    expect(items[0].querySelector('.option-tile')?.textContent)
       .toBe('O-O – It gets your king safe before anything opens up. This is the Italian Game.');
     // No note: nothing after the reason, not even a space.
-    expect(items[1].querySelector('.option-text')?.textContent).toBe('c3 – It prepares to push d4 and take the centre.');
+    expect(items[1].querySelector('.option-tile')?.textContent).toBe('c3 – It prepares to push d4 and take the centre.');
+  });
+
+  it('options render as tiles inside the ordered list with reason, note chip and Watch option {n}', () => {
+    const noted: TeachOption[] = [OPTIONS[1], { ...OPTIONS[0], note: 'This is the Italian Game.' }];
+    const { onWatch } = renderPanel(teach('show', noted));
+    const list = screen.getByRole('list');
+    expect(list.tagName).toBe('OL');
+    expect(list).toHaveClass('options');
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((li) => li.querySelector('.option-tile .tile-move')?.textContent)).toEqual(['c3', 'O-O']);
+    expect(within(items[0]).getByText('It prepares to push d4 and take the centre.')).toBeInTheDocument();
+    expect(items[0].querySelector('.chip')).toBeNull();
+    expect(within(items[1]).getByText('This is the Italian Game.')).toHaveClass('chip');
+    expect(within(items[0]).queryByRole('button')).not.toBeInTheDocument();
+    fireEvent.click(within(items[1]).getByRole('button', { name: 'Watch option 2' }));
+    expect(onWatch).toHaveBeenCalledWith(1);
+  });
+
+  it('the position text sits in the coach bubble under its heading', () => {
+    renderPanel(teach('show'));
+    const bubble = screen.getByText('Their bishop now aims at f2.').closest('.coach-bubble');
+    expect(bubble).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'The position' })).toBeInTheDocument();
   });
 
   it('guide mode shows questions and Show me options, no option text', () => {

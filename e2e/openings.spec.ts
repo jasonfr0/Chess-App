@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { Chess } from 'chess.js';
 import italian from '../src/openings/data/italian.json' with { type: 'json' };
 
-const PRACTICE_LABEL = "Teaching game · Italian Game · doesn't count toward your level";
+const TEACH_LABEL = "Teaching game · doesn't count toward your level";
 
 // The board on screen: the Play tab's board stays mounted (hidden) while another tab is open.
 const board = (page: Page) => page.locator('.board:visible');
@@ -84,7 +84,9 @@ test('a practice game stays in the opening', async ({ page }) => {
   await page.goto('./?seed=7');
   await openOpenings(page);
   await italianRow(page).getByRole('button', { name: 'Practice game' }).click();
-  await expect(page.getByText(PRACTICE_LABEL)).toBeVisible();
+  // A practice game: the opening as a chip, the teaching line beneath.
+  await expect(page.locator('.game-mode .chip')).toHaveText('Italian Game');
+  await expect(page.getByText(TEACH_LABEL)).toBeVisible();
 
   const coach = page.locator('.teach-panel');
   let sawName = false;

@@ -27,7 +27,7 @@ export function RecapCard({ result, userColor, recap, levelNotes, clockSuggestio
   const e = recap?.explanation;
   return (
     <section className="card recap" aria-label="Game over">
-      <h2>{headline(result, userColor)}</h2>
+      <h2 className="recap-result">{headline(result, userColor)}</h2>
       {e && mode === 'teach' && <h3>Teaching game</h3>}
       {e && (
         <ul className="recap-lines">

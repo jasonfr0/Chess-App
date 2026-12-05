@@ -75,6 +75,29 @@ describe('MistakeCard', () => {
   });
 });
 
+describe('MistakeCard styling', () => {
+  it('the recommended action is the primary button', () => {
+    render(<MistakeCard message={message('take_back')} onTakeBack={() => {}} onPlayOn={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Take it back' })).toHaveClass('primary');
+    expect(screen.getByRole('button', { name: 'Play on' })).not.toHaveClass('primary');
+    cleanup();
+    render(<MistakeCard message={message('play_on')} onTakeBack={() => {}} onPlayOn={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Play on' })).toHaveClass('primary');
+    expect(screen.getByRole('button', { name: 'Take it back' })).not.toHaveClass('primary');
+  });
+
+  it('a blunder and a mistake carry different tone classes', () => {
+    render(<MistakeCard message={message('take_back')} onTakeBack={() => {}} onPlayOn={() => {}} />);
+    expect(screen.getByRole('alertdialog')).toHaveClass('tone-bad');
+    expect(screen.getByRole('alertdialog')).not.toHaveClass('tone-warn');
+    cleanup();
+    const m = message('play_on');
+    render(<MistakeCard message={{ ...m, verdict: { ...m.verdict!, severity: 'mistake' } }} onTakeBack={() => {}} onPlayOn={() => {}} />);
+    expect(screen.getByRole('alertdialog')).toHaveClass('tone-warn');
+    expect(screen.getByRole('alertdialog')).not.toHaveClass('tone-bad');
+  });
+});
+
 describe('MistakeCard in a teaching game', () => {
   it('teaching card shows the better move and no Show me', () => {
     const m = message('take_back');

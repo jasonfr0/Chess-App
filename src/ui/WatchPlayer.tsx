@@ -1,4 +1,5 @@
 import type { WatchPly } from '../coach/watch';
+import { Icon } from './components/Icon';
 
 interface Props {
   plies: WatchPly[];
@@ -20,8 +21,8 @@ export function WatchPlayer({ plies, index, onStep, onClose, closeLabel = 'Back 
         <strong>{ply?.by === 'user' ? 'You' : 'They'} play {ply?.san}</strong>
       </p>
       <div className="step-buttons">
-        <button type="button" aria-label="Previous move in line" disabled={index <= 0} onClick={() => onStep(-1)}>◀</button>
-        <button type="button" aria-label="Next move in line" disabled={index >= plies.length - 1} onClick={() => onStep(1)}>▶</button>
+        <button type="button" aria-label="Previous move in line" disabled={index <= 0} onClick={() => onStep(-1)}><Icon name="back" /></button>
+        <button type="button" aria-label="Next move in line" disabled={index >= plies.length - 1} onClick={() => onStep(1)}><Icon name="forward" /></button>
       </div>
       <div className="actions">
         <button type="button" className="primary" onClick={onClose}>{closeLabel}</button>

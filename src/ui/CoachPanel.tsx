@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CoachMessage } from '../coach/coach';
 import type { CoachLevel } from '../types';
+import { CoachBubble } from './components/CoachBubble';
 
 interface Props {
   /** Pre-move coaching for the position on the board ("Now"). */
@@ -69,10 +70,10 @@ export function CoachPanel(p: Props) {
     <section className="card coach" aria-label="Coach">
       <button type="button" className="coach-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="coach-title">
-          Coach <span className="muted">· {LEVEL_WORDS[level]}</span>
+          Coach <span className="coach-level">· {LEVEL_WORDS[level]}</span>
           {offlineDot && <span className="offline" title="Coach offline: using built-in explanations"><span className="dot" aria-hidden="true" /> coach offline</span>}
         </span>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+        <span className="chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
       </button>
       {open && (
         <div className="coach-body">
@@ -80,7 +81,7 @@ export function CoachPanel(p: Props) {
             <div className="last-move">
               <button type="button" className="section-head" aria-expanded={p.lastMoveOpen} onClick={p.onToggleLastMove}>
                 <span>Your last move</span>
-                <span aria-hidden="true">{p.lastMoveOpen ? '▾' : '▸'}</span>
+                <span className="chevron" aria-hidden="true">{p.lastMoveOpen ? '▾' : '▸'}</span>
               </button>
               {p.lastMoveOpen && (
                 <div className="section-body">
@@ -123,15 +124,20 @@ export function CoachPanel(p: Props) {
           {message && (
             <div className="now">
               {lastMove && <h3 className="section-title">Now</h3>}
-              {message.theirMove && <p className="what">{message.theirMove}</p>}
-              {questions.length > 0 && (questionsVisible ? (
-                <div className="questions">
-                  <h4>Think about</h4>
-                  <ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul>
-                </div>
-              ) : (
+              {(message.theirMove || (questions.length > 0 && questionsVisible)) && (
+                <CoachBubble>
+                  {message.theirMove && <p className="what">{message.theirMove}</p>}
+                  {questions.length > 0 && questionsVisible && (
+                    <div className="questions">
+                      <h4>Think about</h4>
+                      <ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul>
+                    </div>
+                  )}
+                </CoachBubble>
+              )}
+              {questions.length > 0 && !questionsVisible && (
                 <button type="button" onClick={p.onShowQuestions}>Show questions</button>
-              ))}
+              )}
               {message.nudge && (p.nudgeShown
                 ? <p className="nudge">{message.nudge}</p>
                 : <button type="button" className="link" onClick={p.onNudge}>Need a nudge?</button>)}

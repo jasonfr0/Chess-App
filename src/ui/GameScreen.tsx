@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Chessboard, type Arrow as BoardArrow } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Arrow, CoachMessage } from '../coach/coach';
@@ -13,6 +13,7 @@ import { WatchPlayer } from './WatchPlayer';
 import { MistakeCard } from './MistakeCard';
 import { PromotionPicker } from './PromotionPicker';
 import { RecapCard } from './RecapCard';
+import { Icon, type IconName } from './components/Icon';
 import { levelAt, useGame, type GameDeps, type Phase } from './useGame';
 import { TARGET, useTapToMove } from './useTapToMove';
 import { boardColors, squareColorOptions, type BoardColors } from './theme/boardColors';
@@ -106,15 +107,19 @@ function teachArrows(mistake: CoachMessage | null, now: CoachMessage | null): Ar
   return now?.kind === 'teach' ? now.arrows : [];
 }
 
+/** Under a teaching game's board heading; a practice game also shows its opening's name as a chip above it. */
 export const TEACH_LABEL = "Teaching game · doesn't count toward your level";
-/** A practice game's label: the teaching label with the opening's name. */
-export const practiceLabel = (openingName: string) => `Teaching game · ${openingName} · doesn't count toward your level`;
+export const PLAY_NOTE = 'A normal game. It counts toward your level.';
 export const TEACH_NOTE = "The coach shows you good moves before you play. These games don't count toward your level.";
-const GAME_TYPES: { mode: GameMode; label: string }[] = [{ mode: 'play', label: 'Play' }, { mode: 'teach', label: 'Play to learn' }];
+const GAME_TYPES: { mode: GameMode; label: string; note: string; icon: IconName }[] = [
+  { mode: 'play', label: 'Play', note: PLAY_NOTE, icon: 'play' },
+  { mode: 'teach', label: 'Play to learn', note: TEACH_NOTE, icon: 'learn' },
+];
 
 export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Props) {
   const [view, actions] = useGame(deps);
   const [gameType, setGameType] = useState<GameMode>('play');
+  const noteId = useId();
   const mode = useResolvedTheme();
   const colors = boardColors(mode);
   const { game, phase, watching, viewPly } = view;
@@ -203,32 +208,40 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
 
   return (
     <div className="game">
-      {teaching && game && <p className="teach-label">{practiceOpening ? practiceLabel(practiceOpening.name) : TEACH_LABEL}</p>}
-      {clockRow(opponentColor, 'Opponent')}
-      <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
-        data-squares={deco.marks.join(' ')}
-      >
-        <Chessboard
-          options={{
-            id: 'game',
-            position: boardFen ?? START_FEN,
-            boardOrientation: userColor === 'w' ? 'white' : 'black',
-            allowDragging: canMove,
-            allowDrawingArrows: false,
-            arrows,
-            squareStyles,
-            ...squareColorOptions(colors),
-            animationDurationInMs: 200,
-            onPieceDrop: ({ sourceSquare, targetSquare }) =>
-              targetSquare !== null && canMove ? tryMove(sourceSquare, targetSquare) : false,
-            onSquareClick,
-          }}
-        />
-      </div>
-      {clockRow(userColor, 'You')}
-      {game && history.length > 0 && !watching && (
-        <HistoryBar plies={history.length} viewPly={viewing ? viewPly : null} onStep={actions.stepView} />
+      {teaching && game && (
+        <div className="game-mode">
+          {practiceOpening && <span className="chip">{practiceOpening.name}</span>}
+          <p className="teach-label">{TEACH_LABEL}</p>
+        </div>
       )}
+      {/* The board with its clocks and history arrows; anything that belongs right above the board goes before it. */}
+      <div className="board-area">
+        {clockRow(opponentColor, 'Opponent')}
+        <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
+          data-squares={deco.marks.join(' ')}
+        >
+          <Chessboard
+            options={{
+              id: 'game',
+              position: boardFen ?? START_FEN,
+              boardOrientation: userColor === 'w' ? 'white' : 'black',
+              allowDragging: canMove,
+              allowDrawingArrows: false,
+              arrows,
+              squareStyles,
+              ...squareColorOptions(colors),
+              animationDurationInMs: 200,
+              onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                targetSquare !== null && canMove ? tryMove(sourceSquare, targetSquare) : false,
+              onSquareClick,
+            }}
+          />
+        </div>
+        {clockRow(userColor, 'You')}
+        {game && history.length > 0 && !watching && (
+          <HistoryBar plies={history.length} viewPly={viewing ? viewPly : null} onStep={actions.stepView} />
+        )}
+      </div>
 
       <p className="status" role="status">
         {viewing ? viewingStatus(history, viewPly) : STATUS[phase]}
@@ -241,16 +254,20 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
       {phase === 'setup' && (
         <section className="card setup" aria-label="New game">
           <div className="game-type" role="radiogroup" aria-label="Game type">
-            {GAME_TYPES.map(({ mode, label }) => (
+            {GAME_TYPES.map(({ mode, label, note, icon }) => (
               <button
                 key={mode} type="button" role="radio" aria-checked={gameType === mode}
-                className={gameType === mode ? 'selected' : ''} onClick={() => setGameType(mode)}
+                aria-label={label} aria-describedby={`${noteId}-${mode}`}
+                className={`type-tile${gameType === mode ? ' selected' : ''}`} onClick={() => setGameType(mode)}
               >
-                {label}
+                <span className="type-icon"><Icon name={icon} size={26} /></span>
+                <span className="type-text">
+                  <span className="type-name">{label}</span>
+                  <span className="type-note" id={`${noteId}-${mode}`}>{note}</span>
+                </span>
               </button>
             ))}
           </div>
-          {gameType === 'teach' && <p className="muted">{TEACH_NOTE}</p>}
           <h2>New game: play as</h2>
           <div className="actions">
             <button type="button" className="primary" onClick={() => actions.start('w', gameType)}>White</button>
@@ -352,7 +369,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
       {game && phase !== 'over' && phase !== 'setup' && phase !== 'loading' && (
         <div className="actions secondary">
           <button
-            type="button"
+            type="button" className="resign"
             onClick={() => { if (window.confirm('Resign this game?')) actions.resign(); }}
           >
             Resign

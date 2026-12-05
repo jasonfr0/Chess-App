@@ -174,3 +174,12 @@ describe('CoachPanel', () => {
     expect(panel().querySelector('.offline')).toBeNull(); // book ideas never come from Claude
   });
 });
+
+describe('CoachPanel styling', () => {
+  it("the current position's text sits in the coach bubble, under the Coach · level header", () => {
+    renderPanel();
+    expect(screen.getByRole('button', { name: /Coach · Full/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Their pawn takes space in the centre.').closest('.coach-bubble')).not.toBeNull();
+    expect(screen.getByText('What does their last move attack?').closest('.coach-bubble')).not.toBeNull();
+  });
+});

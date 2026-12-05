@@ -1,4 +1,6 @@
 import type { CoachMessage } from '../coach/coach';
+import { CoachBubble } from './components/CoachBubble';
+import { OptionTile } from './components/OptionTile';
 
 interface Props {
   /** The teaching turn message (kind 'teach') for the position on the board; null until it arrives. */
@@ -69,20 +71,22 @@ function Turn({ message, onShowOptions, onWatch }: { message: CoachMessage } & P
   const questions = message.questions ?? [];
   return (
     <div className="now">
-      {message.theirMove && (
-        <>
-          <h3 className="section-title">Computer played</h3>
-          <p className="what">{message.theirMove}</p>
-        </>
-      )}
-      <h3 className="section-title">The position</h3>
-      <p>{teach?.position ?? message.explanation.whatHappened}</p>
-      {teach?.mode === 'guide' && questions.length > 0 && (
-        <div className="questions">
-          <h4>Think about</h4>
-          <ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul>
-        </div>
-      )}
+      <CoachBubble>
+        {message.theirMove && (
+          <>
+            <h3 className="section-title">Computer played</h3>
+            <p className="what">{message.theirMove}</p>
+          </>
+        )}
+        <h3 className="section-title">The position</h3>
+        <p>{teach?.position ?? message.explanation.whatHappened}</p>
+        {teach?.mode === 'guide' && questions.length > 0 && (
+          <div className="questions">
+            <h4>Think about</h4>
+            <ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul>
+          </div>
+        )}
+      </CoachBubble>
       {options.length === 0 ? (
         <p>{NO_OPTIONS}</p>
       ) : teach?.optionsOpen ? (
@@ -91,12 +95,9 @@ function Turn({ message, onShowOptions, onWatch }: { message: CoachMessage } & P
           <ol className="options">
             {options.map((o, i) => (
               <li key={o.uci}>
-                <div className="option">
-                  <span className="option-text"><strong>{o.san}</strong> – {o.reason}{o.note && ` ${o.note}`}</span>
-                  {o.watch && (
-                    <button type="button" aria-label={`Watch option ${i + 1}`} onClick={() => onWatch(i)}>Watch</button>
-                  )}
-                </div>
+                {o.watch
+                  ? <OptionTile san={o.san} reason={o.reason} note={o.note} onWatch={() => onWatch(i)} watchLabel={`Watch option ${i + 1}`} />
+                  : <OptionTile san={o.san} reason={o.reason} note={o.note} />}
               </li>
             ))}
           </ol>

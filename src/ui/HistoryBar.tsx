@@ -1,4 +1,5 @@
 import type { PlayedMove } from '../types';
+import { Icon } from './components/Icon';
 
 /** "Viewing move 2 (White)", from the ply's own position (full-move number and side), or "Viewing the start". */
 export function viewingLabel(history: PlayedMove[], viewPly: number): string {
@@ -31,8 +32,8 @@ export function HistoryBar({ plies, viewPly, onStep }: Props) {
   const at = viewPly ?? plies - 1;
   return (
     <div className="history-bar" role="group" aria-label="History">
-      <button type="button" aria-label="Previous move" disabled={at < 0} onClick={() => onStep(-1)}>◀</button>
-      <button type="button" aria-label="Next move" disabled={viewPly === null} onClick={() => onStep(1)}>▶</button>
+      <button type="button" aria-label="Previous move" disabled={at < 0} onClick={() => onStep(-1)}><Icon name="back" /></button>
+      <button type="button" aria-label="Next move" disabled={viewPly === null} onClick={() => onStep(1)}><Icon name="forward" /></button>
     </div>
   );
 }

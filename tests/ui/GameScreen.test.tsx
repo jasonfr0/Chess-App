@@ -1146,13 +1146,10 @@ describe('GameScreen: Play to learn', () => {
     await setup(undefined, { coach });
     const group = await screen.findByRole('radiogroup', { name: 'Game type' });
     expect(within(group).getByRole('radio', { name: 'Play' })).toHaveAttribute('aria-checked', 'true');
-    const note = "The coach shows you good moves before you play. These games don't count toward your level.";
-    expect(screen.queryByText(note)).not.toBeInTheDocument();
     fireEvent.click(within(group).getByRole('radio', { name: 'Play to learn' }));
     expect(within(group).getByRole('radio', { name: 'Play to learn' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText(note)).toBeInTheDocument();
     fireEvent.click(within(group).getByRole('radio', { name: 'Play' }));
-    expect(screen.queryByText(note)).not.toBeInTheDocument();
+    expect(within(group).getByRole('radio', { name: 'Play' })).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(within(group).getByRole('radio', { name: 'Play to learn' }));
     fireEvent.click(screen.getByRole('button', { name: 'White' }));
     expect(await screen.findByText(TEACH_LABEL)).toBeInTheDocument();
@@ -1183,8 +1180,36 @@ describe('GameScreen: Play to learn', () => {
     expect(screen.queryByText(THINKING)).not.toBeInTheDocument();
   });
 
-  it("a practice game's label names its opening", async () => {
-    const PRACTICE_LABEL = "Teaching game · Caro-Kann Defense · doesn't count toward your level";
+  it('the Play tile shows its description and Play to learn shows its note in both states', async () => {
+    await setup(undefined, { coach: teachingCoach() });
+    const group = await screen.findByRole('radiogroup', { name: 'Game type' });
+    const play = within(group).getByRole('radio', { name: 'Play' });
+    const learn = within(group).getByRole('radio', { name: 'Play to learn' });
+    const PLAY_LINE = 'A normal game. It counts toward your level.';
+    const NOTE = "The coach shows you good moves before you play. These games don't count toward your level.";
+    for (const choose of [null, learn, play]) {
+      if (choose) fireEvent.click(choose);
+      expect(within(play).getByText(PLAY_LINE)).toBeInTheDocument();
+      expect(within(learn).getByText(NOTE)).toBeInTheDocument();
+      expect(play).toHaveAccessibleDescription(PLAY_LINE);
+      expect(learn).toHaveAccessibleDescription(NOTE);
+    }
+  });
+
+  it("Play is selected by default and starting calls start(choice, 'play')", async () => {
+    const coach = teachingCoach();
+    await setup(undefined, { coach });
+    const group = await screen.findByRole('radiogroup', { name: 'Game type' });
+    expect(within(group).getByRole('radio', { name: 'Play' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(group).getByRole('radio', { name: 'Play to learn' })).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Black' }));
+    await waitFor(() => expect(coach.preMove).toHaveBeenCalled());
+    expect(coach.teachTurn).not.toHaveBeenCalled();
+    expect(boardEl()).toBeInTheDocument();
+    expect(board.options?.boardOrientation).toBe('black');
+  });
+
+  it('a practice game shows the opening as a chip with the teaching line beneath', async () => {
     await setup(undefined, {
       coach: teachingCoach(),
       prepare: async (db) => {
@@ -1195,8 +1220,29 @@ describe('GameScreen: Play to learn', () => {
         await db.setCurrentGame('p1');
       },
     });
-    expect(await screen.findByText(PRACTICE_LABEL)).toBeInTheDocument();
+    const chip = await screen.findByText('Caro-Kann Defense');
+    expect(chip).toHaveClass('chip');
+    const line = screen.getByText(TEACH_LABEL);
+    // The line comes after the chip.
+    expect(chip.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/Teaching game · Caro-Kann Defense/)).not.toBeInTheDocument();
+  });
+
+  it('a plain teaching game shows the teaching line and no chip', async () => {
+    await setup(undefined, { coach: teachingCoach() });
+    fireEvent.click(await screen.findByRole('radio', { name: 'Play to learn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'White' }));
+    expect(await screen.findByText(TEACH_LABEL)).toBeInTheDocument();
+    expect(document.body.querySelector('.game-mode .chip')).toBeNull();
+  });
+
+  it('a play game shows neither', async () => {
+    const coach = teachingCoach();
+    await setup(undefined, { coach });
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(coach.preMove).toHaveBeenCalled());
     expect(screen.queryByText(TEACH_LABEL)).not.toBeInTheDocument();
+    expect(document.body.querySelector('.game-mode')).toBeNull();
   });
 
   it('default start is a play game', async () => {

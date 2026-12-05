@@ -19,10 +19,11 @@ export function MistakeCard({ message, onTakeBack, onPlayOn, onWatch }: Props) {
   const headingId = useId();
   const { explanation, verdict } = message;
   const recommendTakeBack = verdict?.recommendation === 'take_back';
+  const blunder = verdict?.severity === 'blunder';
 
   return (
-    <section className="card mistake" role="alertdialog" aria-labelledby={headingId}>
-      <h2 id={headingId}>{verdict?.severity === 'blunder' ? '✗ Blunder' : '✗ Mistake'}</h2>
+    <section className={`card mistake ${blunder ? 'tone-bad' : 'tone-warn'}`} role="alertdialog" aria-labelledby={headingId}>
+      <h2 id={headingId}>{blunder ? '✗ Blunder' : '✗ Mistake'}</h2>
       <div className="section">
         <h3>What happened</h3>
         <p>{explanation.whatHappened}</p>

@@ -20,4 +20,15 @@ describe('ProgressBar', () => {
     rerender(<ProgressBar value={-3} max={4} label="p" />);
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   });
+
+  it('treats a max of 0 or less as an empty bar with a value in range', () => {
+    const { rerender } = render(<ProgressBar value={3} max={0} label="p" />);
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuemax', '0');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    rerender(<ProgressBar value={3} max={-2} label="p" />);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '0');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    expect((screen.getByRole('progressbar').firstChild as HTMLElement).style.width).toBe('0%');
+  });
 });

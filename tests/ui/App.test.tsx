@@ -85,7 +85,8 @@ describe('App', () => {
     const slav = openingById('slav')!;
     fireEvent.click(within(screen.getByRole('listitem', { name: slav.name })).getByRole('button', { name: 'Practice game' }));
     expect(screen.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByText(`Teaching game · ${slav.name} · doesn't count toward your level`)).toBeInTheDocument();
+    expect(await screen.findByText(slav.name, { selector: '.chip' })).toBeInTheDocument();
+    expect(screen.getByText("Teaching game · doesn't count toward your level")).toBeInTheDocument();
   });
 
   it('an open lesson survives a switch to another tab and back', async () => {
