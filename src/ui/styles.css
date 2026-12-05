@@ -277,8 +277,9 @@ button.resign { color: var(--bad-text); }
 }
 .history-bar button, .step-buttons button { min-width: 64px; color: var(--chip-text); }
 .step-buttons { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
-.viewing { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.viewing-label { font-weight: 800; }
+/* History view: what is shown, then the way back as a full-width button, like the other cards' main action. */
+.viewing { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.card p.viewing-label { margin: 0; font-weight: 800; }
 .watch { border-color: var(--primary); border-bottom-width: 6px; }
 .watch p strong { color: var(--text); }
 
