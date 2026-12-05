@@ -16,6 +16,7 @@ vi.mock('../../src/engine/engine', () => ({
 
 afterEach(async () => {
   cleanup();
+  localStorage.removeItem('chess-coach-theme');
   const db = await openDb();
   await db.saveSettings(DEFAULT_SETTINGS);
   await db.setCurrentGame(null);

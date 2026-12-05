@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Icon, type IconName } from './Icon';
+import { usePublishedHeight } from './usePublishedHeight';
 
 interface Props<T extends string> {
   items: { id: T; label: string; icon: IconName }[];
@@ -14,16 +15,7 @@ interface Props<T extends string> {
  */
 export function BottomNav<T extends string>({ items, current, onSelect }: Props<T>) {
   const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const nav = ref.current;
-    if (!nav || typeof ResizeObserver === 'undefined') return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty('--bottom-nav-h', `${nav.offsetHeight}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(nav);
-    return () => { observer.disconnect(); root.style.removeProperty('--bottom-nav-h'); };
-  }, []);
+  usePublishedHeight(ref, '--bottom-nav-h');
 
   return (
     <nav ref={ref} className="bottom-nav" aria-label="Sections">

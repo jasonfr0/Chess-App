@@ -30,8 +30,13 @@ export function applyTheme(theme: Theme | undefined): void {
     document.head.append(meta);
   }
   meta.content = THEME_COLOR[mode];
-  try { localStorage.setItem(THEME_KEY, theme ?? 'system'); } catch { /* storage blocked: the theme still applies */ }
+  rememberTheme(theme);
   for (const l of listeners) l();
+}
+
+/** Writes the choice to the pre-paint mirror only (say, before a reload that will apply it). */
+export function rememberTheme(theme: Theme | undefined): void {
+  try { localStorage.setItem(THEME_KEY, theme ?? 'system'); } catch { /* storage blocked: the theme still applies once loaded */ }
 }
 
 /** Re-applies when the phone's setting changes while theme is 'system'. Returns an unsubscribe. */

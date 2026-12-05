@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import tokens from '../../../src/ui/theme/tokens.css?raw';
+import indexHtml from '../../../index.html?raw';
 import { applyTheme, resolveTheme, useResolvedTheme, watchSystemTheme, type Theme } from '../../../src/ui/theme/theme';
 
 /** The value of `--name` in the light (`:root`) or dark (`:root[data-theme="dark"]`) block of tokens.css. */
@@ -116,5 +117,16 @@ describe('useResolvedTheme', () => {
     expect(result.current).toBe('light');
     act(() => applyTheme('dark'));
     expect(result.current).toBe('dark');
+  });
+});
+
+describe('index.html', () => {
+  it("its theme-color meta and pre-paint script use the tokens' page backgrounds", () => {
+    const light = token('light', '--bg');
+    const dark = token('dark', '--bg');
+    expect(indexHtml).toContain(`<meta name="theme-color" content="${light}" />`);
+    expect(indexHtml).toContain(`dark ? '${dark}' : '${light}'`);
+    // No other colour is written into the page before the app loads.
+    expect([...new Set(indexHtml.match(/#[0-9a-f]{6}/gi))].sort()).toEqual([dark, light].sort());
   });
 });

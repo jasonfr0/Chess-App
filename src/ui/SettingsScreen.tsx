@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ModelId } from '../coach/claude';
 import type { Db, Settings } from '../storage/db';
 import type { Area, CoachLevel, ProfileData } from '../types';
-import type { Theme } from './theme/theme';
+import { rememberTheme, type Theme } from './theme/theme';
 
 const MODELS: { id: ModelId; label: string; cost: string }[] = [
   { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', cost: '~$0.25–0.50/game' },
@@ -76,6 +76,8 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
     try {
       await db.importAll(await file.text());
       setBackupStatus('Backup restored.');
+      // The page reloads next: its pre-paint script then shows the restored theme from the first frame.
+      rememberTheme((await db.getSettings()).theme);
       onImported();
     } catch (e) {
       setBackupStatus(e instanceof Error ? e.message : String(e));

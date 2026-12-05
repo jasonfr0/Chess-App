@@ -10,6 +10,7 @@
   --text: #1f2a44;
   --muted: #636f8c;        /* mock #6b7896: 4.1:1 on the page */
   --line: #e3e9f3;
+  --control-edge: #808ba5; /* text fields, selects, checkboxes: 3:1 on the card and the page */
   --primary: #2d68fb;      /* mock #2f6bff: white text 4.499:1 */
   --primary-edge: #1f4fd0;
   --on-primary: #ffffff;
@@ -25,7 +26,6 @@
   --btn2: #ffffff;
   --btn2-edge: #d5deee;
   --danger: #d6303a;
-  --danger-edge: #a3212a;
   --warn-bg: #fff4d6;
   --warn-line: #e0a100;
   --warn-text: #7a4a00;
@@ -43,6 +43,7 @@
   --text: #eef2ff;
   --muted: #9aa6c7;
   --line: #2a3554;
+  --control-edge: #66749a;
   --primary: #7657f2;      /* mock #8b6cff: white text 3.7:1 */
   --primary-edge: #5b3fcc; /* mock #6547d8, darkened with the primary */
   --on-primary: #ffffff;
@@ -58,7 +59,6 @@
   --btn2: #232d49;
   --btn2-edge: #141b2f;
   --danger: #c93440;
-  --danger-edge: #8f1f29;
   --warn-bg: #3a2c0c;
   --warn-line: #e0a526;
   --warn-text: #ffd88a;
@@ -74,10 +74,4 @@
   --radius-btn: 16px;
   --edge: 4px;
   --font: "Nunito", system-ui, sans-serif;
-
-  /* Old names still used by screen styles; each goes when its last use is restyled. */
-  --border: var(--line);
-  --accent-text: var(--on-primary);
-  --warn-border: var(--warn-line);
-  --bad: var(--bad-text);
 }

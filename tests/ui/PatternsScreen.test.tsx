@@ -34,6 +34,8 @@ describe('PatternsScreen', () => {
     };
     render(<PatternsScreen profile={profile} />);
     expect(screen.getByText('×3 in games · 2 while learning')).toHaveClass('chip');
+    // The count is in the heading too, so moving between headings still hears it.
+    expect(screen.getByRole('heading', { level: 2, name: 'Left a piece hanging: ×3 in games · 2 while learning' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'While learning' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Position from move 3' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Position from move 5' })).toBeInTheDocument();

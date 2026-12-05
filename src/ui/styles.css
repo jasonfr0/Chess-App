@@ -2,8 +2,9 @@
 
 .app {
   max-width: 640px; margin: 0 auto;
-  /* Clears the fixed bottom bar; BottomNav publishes its real height (safe area included). */
-  padding: 0 8px calc(var(--bottom-nav-h, calc(5rem + env(safe-area-inset-bottom))) + 16px);
+  /* Clears the fixed bottom bar, and the update banner above it while shown: each publishes its real
+     height (the bar's includes the safe area; the banner's, its gap). */
+  padding: 0 8px calc(var(--bottom-nav-h, calc(5rem + env(safe-area-inset-bottom))) + var(--update-banner-h, 0px) + 16px);
 }
 
 /* App header: the knight mark and the app's name. */
@@ -17,19 +18,21 @@
 /* Sections bar, fixed to the bottom: each item is an icon in a pill with its label beneath. */
 .bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
-  display: flex; justify-content: center; padding: 0.5rem 6px calc(0.625rem + env(safe-area-inset-bottom));
+  display: flex; justify-content: center; padding: 0.5rem 2px calc(0.625rem + env(safe-area-inset-bottom));
   background: var(--card); border-top: 2px solid var(--line);
 }
 .bottom-nav button {
-  flex: 1 1 0; min-width: 0; max-width: 160px; flex-direction: column; gap: 3px; padding: 0 2px; margin: 0;
+  flex: 1 1 0; min-width: 0; max-width: 160px; flex-direction: column; gap: 3px; padding: 0; margin: 0; letter-spacing: 0;
   border: none; border-radius: 14px; background: transparent; box-shadow: none; color: var(--muted);
 }
 .bottom-nav button:active { transform: scale(0.94); } /* no edge: a gentle squeeze */
-.bottom-nav .nav-pill { display: grid; place-items: center; padding: 0.3rem 1rem; border-radius: 14px; }
+.bottom-nav .nav-pill { display: grid; place-items: center; padding: 0.3rem min(1rem, 4vw); border-radius: 14px; }
 .bottom-nav .icon { width: 1.625rem; height: 1.625rem; }
 .bottom-nav .nav-label {
-  font-size: 0.75rem; font-weight: 800; line-height: 1.2; text-align: center; max-width: 100%;
-  overflow-wrap: anywhere; hyphens: auto;
+  /* Grows with the text size until a label would no longer fit its quarter of a phone's width, then stops,
+     rather than breaking inside the word ("Openin/gs"); only past that does a word break. */
+  font-size: min(0.75rem, 4.4vw); font-weight: 800; line-height: 1.2; text-align: center; max-width: 100%;
+  overflow-wrap: break-word;
 }
 .bottom-nav button[aria-current="page"] { color: var(--chip-text); }
 .bottom-nav button[aria-current="page"] .nav-pill { background: var(--chip-bg); }
@@ -40,7 +43,7 @@
   background: var(--chip-bg); color: var(--chip-text); font-size: 12px; font-weight: 800;
 }
 button.round-button {
-  flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--primary);
+  flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--chip-text);
 }
 .progress-bar { height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .progress-fill { height: 100%; border-radius: inherit; background: var(--progress); transition: width 400ms ease-out; }
@@ -58,18 +61,23 @@ button.round-button {
 .bubble > :first-child { margin-top: 0; }
 .bubble > :last-child { margin-bottom: 0; }
 
-/* Option tile: the move as a bold tile, the reason (and a note chip), and a round Watch button. */
+/* Option tile: the move as a bold tile with its round Watch button beneath, and beside them the reason
+   (and a note chip), which so gets most of the tile's width. */
 .option-tile {
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 8px 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px;
+  align-items: start; padding: 10px 12px; margin: 8px 0;
   background: var(--btn2); border: 2px solid var(--line); border-bottom: 5px solid var(--btn2-edge); border-radius: 16px;
 }
 .tile-move {
-  flex: none; min-width: 48px; padding: 7px 8px; text-align: center; border-radius: 11px;
+  grid-column: 1; grid-row: 1; min-width: 48px; padding: 7px 8px; text-align: center; border-radius: 11px;
   background: var(--primary); color: var(--on-primary); font-weight: 800; box-shadow: 0 3px 0 var(--primary-edge);
 }
-.tile-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere; }
+.tile-text {
+  grid-column: 2; grid-row: 1 / span 2; align-self: center; min-width: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px; overflow-wrap: anywhere;
+}
 .tile-reason { font-size: 14px; }
-.option-tile .round-button { margin-bottom: var(--edge); }
+.option-tile .round-button { grid-column: 1; grid-row: 2; justify-self: center; margin: 0 0 var(--edge); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .actions > * { flex: 1 1 auto; }
@@ -79,17 +87,20 @@ button.round-button {
 /* Game */
 .game { display: flex; flex-direction: column; }
 /* A teaching game's mode: the practice opening as a chip, then the teaching line. */
-.game-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 4px 10px; }
+.game-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px 10px; }
 .game-mode .chip { font-size: 13px; padding: 6px 12px; overflow-wrap: anywhere; }
 .teach-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
 
-/* The board with its clocks and history arrows. */
-.board-area { width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 0 auto; }
-.board-area .board, .board-area .clock, .board-area .history-bar { width: 100%; }
+/* A board's size: the screen's width, or 60% of its height on a short wide screen. The game's board sits
+   in .board-area (its clocks and history arrows), which takes this size and its children fill it; a
+   lesson's or Patterns' board and a lesson's history arrows are sized by it on their own. */
+.board-area, .board, .history-bar { width: min(calc(100vw - 16px), 60vh); max-width: 100%; }
+.board-area { margin: 0 auto; }
+.board-area .board, .board-area .history-bar { width: 100%; }
 /* react-chessboard gives its arrow layer z-index 20 and moving pieces z-index 10. `isolation`
    keeps those layers inside the board, so no board overlay paints over the fixed bottom bar. */
 .board {
-  width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 0 auto 4px; touch-action: none; isolation: isolate;
+  margin: 0 auto 4px; touch-action: none; isolation: isolate;
   border-radius: 16px; overflow: hidden; box-shadow: 0 var(--edge) 0 var(--btn2-edge);
 }
 /* The board's row: with the evaluation bar on, a slim strip on its left and the board narrowed by
@@ -105,13 +116,21 @@ button.round-button {
 .eval-part { transition: height 400ms ease-out, opacity 200ms; }
 .eval-part.white { flex: none; background: var(--eval-white); }
 .eval-part.black { flex: 1 1 auto; background: var(--eval-black); }
-/* Pending: the last value, dimmed, until the position's search has finished. */
+/* No value yet: a hatched neutral, unlike any split (an all-white bar would read as "White is winning"). */
+.eval-bar.empty {
+  background: repeating-linear-gradient(-45deg, var(--eval-outline) 0 2px, transparent 2px 6px), var(--line);
+}
+/* Pending: the last value, dimmed (bar and label), until the position's search has finished. */
 .eval-bar.pending .eval-part { opacity: 0.5; }
-/* Under the board: the bar's label, small and quiet. Blank (the Watch player) keeps its space. */
-.eval-caption { margin: 6px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere; }
+/* Right under the board: the bar's label, small and quiet. Blank (the Watch player) keeps its space. */
+.eval-caption {
+  margin: 4px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); overflow-wrap: anywhere;
+  transition: opacity 200ms;
+}
+.eval-caption.pending { opacity: 0.6; }
 .eval-caption.blank { visibility: hidden; }
 .clock {
-  width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 6px auto;
+  margin: 6px 0; /* only in .board-area, whose width it fills */
   display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 800; font-size: 14px;
 }
 .clock .time {
@@ -186,11 +205,13 @@ div.coach-head { display: flex; align-items: center; }
   background: var(--warn-bg); border: 2px solid var(--warn-line); border-radius: 12px;
 }
 .now > button:not(.link) { margin-top: 6px; }
+/* A one-off note above the game (coaching levels were reset): an amber panel with its Dismiss. */
 .notice {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px;
-  padding: 6px 10px; font-size: 14px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px;
+  padding: 8px 8px 8px 14px; font-size: 14px; font-weight: 700; border-radius: 14px;
+  background: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-line);
 }
-.notice button { flex: 0 0 auto; }
+.notice button { flex: 0 0 auto; color: inherit; padding: 4px 6px; }
 .consequence {
   padding: 8px 12px; margin: 8px 0; border-radius: 12px; color: var(--bad-text);
   background: var(--bad-bg); border: 2px solid var(--bad-line);
@@ -203,7 +224,7 @@ div.coach-head { display: flex; align-items: center; }
 
 .teach-panel .options { margin: 4px 0 0; padding-left: 1.1em; }
 .teach-panel .options li::marker { font-weight: 800; color: var(--muted); }
-.teach-panel .options .option-tile { margin: 0 0 10px; gap: 8px; padding: 8px 8px 8px 10px; }
+.teach-panel .options .option-tile { margin: 0 0 10px; gap: 8px; padding: 8px 10px; }
 .teach-panel .options .tile-move { min-width: 44px; padding: 7px 6px; }
 .teach-panel .coach-body { padding: 0 12px 14px; }
 
@@ -216,8 +237,8 @@ div.coach-head { display: flex; align-items: center; }
   background: var(--tone-bg); color: var(--tone-text); border-radius: calc(var(--radius-card) - 2px) calc(var(--radius-card) - 2px) 0 0;
 }
 .mistake .section h3 { margin-top: 10px; }
-.badge {
-  display: inline-block; margin-top: 12px !important; padding: 4px 12px; border-radius: 12px;
+.card p.badge {
+  display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 12px;
   background: var(--tone-bg, var(--warn-bg)); color: var(--tone-text, var(--warn-text));
   border: 2px solid var(--tone-line, var(--warn-line)); font-weight: 800; font-size: 14px;
 }
@@ -239,7 +260,7 @@ div.coach-head { display: flex; align-items: center; }
 .card p.clock-suggestion { margin: 8px 0; }
 .clock-suggestion button, .lines-suggestion button, .eval-suggestion button { display: flex; width: 100%; margin-top: 8px; }
 
-.moves { font-size: 14px; color: var(--muted); margin: 10px 0 6px; overflow-wrap: anywhere; line-height: 2; }
+.moves { font-size: 14px; color: var(--muted); margin: 10px 0 6px; padding: 0 8px; overflow-wrap: anywhere; line-height: 2; }
 .moves .num { color: var(--text); font-weight: 800; margin-right: 2px; }
 .moves button.move {
   display: inline; min-height: 0; padding: 2px 5px; margin-bottom: 0; border: none; border-radius: 8px; background: transparent;
@@ -251,7 +272,7 @@ div.coach-head { display: flex; align-items: center; }
 button.resign { color: var(--bad-text); }
 
 .history-bar {
-  width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 6px auto 0;
+  margin: 6px auto 0;
   display: flex; justify-content: center; gap: 10px;
 }
 .history-bar button, .step-buttons button { min-width: 64px; color: var(--chip-text); }
@@ -278,9 +299,10 @@ button.resign { color: var(--bad-text); }
 }
 
 /* Openings page and lessons */
-.openings h1, .lesson h1 { font-size: 20px; margin: 4px 0 6px; overflow-wrap: anywhere; }
+/* Text straight on the page lines up with the header's mark, 8px in from the cards' edge. */
+.openings h1, .lesson h1 { font-size: 20px; margin: 4px 8px 6px; overflow-wrap: anywhere; }
 .lesson h1 { font-size: 17px; }
-.opening-group h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 4px 0; }
+.opening-group h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 8px 0; }
 .opening-list { list-style: none; padding: 0; margin: 0; }
 .opening-row.card { margin: 10px 0; }
 .opening-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -295,7 +317,7 @@ button.resign { color: var(--bad-text); }
 }
 .card .confirm p { margin: 0; font-weight: 700; }
 .confirm .actions { margin-top: 8px; }
-.lesson .back { margin: 2px 0 0; }
+.lesson .back { margin: 2px 8px 0; }
 .lesson .progress-bar { margin: 0 0 12px; }
 .lesson .card h2 { font-size: 16px; }
 .intro-card h2 { font-size: 18px; }
@@ -354,9 +376,9 @@ button.resign { color: var(--bad-text); }
 .settings-group h3 { margin-top: 16px; }
 .row { display: flex; flex-direction: column; }
 .check-row { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; cursor: pointer; }
-.check-row input { flex: 0 0 auto; margin-top: 2px; }
+.check-row input { flex: 0 0 auto; margin-top: 1px; }
 /* A checkbox's helper line, under its label text. */
-.settings-group p.check-help { margin: -8px 0 8px; padding-left: 36px; }
+.settings-group p.check-help { margin: -8px 0 8px; padding-left: 32px; }
 .field-label { font-weight: 700; margin: 0 0 6px; }
 /* A row of choices drawn as one rounded switch (the radios stay for keyboard and screen readers). */
 .segmented {
@@ -374,7 +396,7 @@ button.resign { color: var(--bad-text); }
 /* "A new version is ready" bar, just above the bottom bar. */
 .update-banner {
   position: fixed; left: 8px; right: 8px; z-index: 50;
-  bottom: calc(var(--bottom-nav-h, calc(5rem + env(safe-area-inset-bottom))) + 8px);
+  bottom: calc(var(--bottom-nav-h, calc(5rem + env(safe-area-inset-bottom))) + 8px); /* the gap: UpdateBanner's GAP_PX */
   max-width: 624px; margin: 0 auto;
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 12px 6px; border: 2px solid var(--line); border-radius: var(--radius-card);

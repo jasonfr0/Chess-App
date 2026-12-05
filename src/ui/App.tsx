@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Coach } from '../coach/coach';
 import { createExplainer } from '../coach/claude';
 import { createEngine, type Engine } from '../engine/engine';
@@ -102,8 +102,9 @@ export function App() {
     return () => { cancelled = true; };
   }, []);
 
-  // The theme follows the setting (and, for 'system', the phone) once settings load and whenever they change.
-  useEffect(() => { if (settings) applyTheme(settings.theme); }, [settings?.theme, !!settings]);
+  // The theme follows the setting (and, for 'system', the phone) once settings load and whenever they change;
+  // applied before the browser paints, so a change never shows a frame in the old theme.
+  useLayoutEffect(() => { if (settings) applyTheme(settings.theme); }, [settings?.theme, !!settings]);
   useEffect(() => watchSystemTheme(() => settingsRef.current?.theme), []);
 
   // With no game on the board, the setup screen reads the chosen openings: activate the setting

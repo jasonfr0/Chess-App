@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { UpdateBanner } from '../../src/ui/UpdateBanner';
@@ -19,6 +19,20 @@ describe('UpdateBanner', () => {
     expect(onReload).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  describe('while shown', () => {
+    afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+    it('publishes the room it takes above the bottom bar, so the page can scroll its content clear of it', () => {
+      vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(90);
+      const root = document.documentElement;
+      const { rerender } = render(<UpdateBanner needRefresh onReload={() => {}} onDismiss={() => {}} />);
+      expect(root.style.getPropertyValue('--update-banner-h')).toBe('98px'); // its height and the gap beneath it
+      rerender(<UpdateBanner needRefresh={false} onReload={() => {}} onDismiss={() => {}} />);
+      expect(root.style.getPropertyValue('--update-banner-h')).toBe('');
+    });
   });
 });
 

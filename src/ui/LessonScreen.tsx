@@ -43,7 +43,12 @@ interface Props {
  */
 interface Playing { steps: number[]; at: number }
 
-interface Line { text: string; className?: string }
+/**
+ * One line under Coach. `kind` places it: a right move's tick and the feedback are tinted panels of their
+ * own; everything else is the coach's words, gathered into bubbles. `className` only styles it.
+ */
+interface Line { text: string; kind: 'words' | 'tick' | 'feedback'; className?: string }
+const words = (text: string, className?: string): Line => ({ text, kind: 'words', ...(className ? { className } : {}) });
 
 /** A celebration due for the chapter-end or done view just reached; `id` gives each one its own mount. */
 interface Celebrating { id: number; size: 'small' | 'large' }
@@ -170,25 +175,25 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const lastStep = state.last !== null && state.phase !== 'done' ? steps[state.last] : null;
   const lastLines: Line[] = lastStep
     ? [
-      { text: `✓ ${lastStep.san}.`, className: 'right' }, { text: lastStep.idea },
-      ...(lastStep.name ? [{ text: `This is the ${lastStep.name}.` }] : []),
+      { text: `✓ ${lastStep.san}.`, kind: 'tick', className: 'right' }, words(lastStep.idea),
+      ...(lastStep.name ? [words(`This is the ${lastStep.name}.`)] : []),
     ]
     : [];
   const coachLines = (): Line[] => {
     const lines: Line[] = [];
-    for (let i = shownTo; i >= 0 && steps[i].by === 'opponent'; i--) lines.unshift({ text: theyPlay(steps[i]) });
+    for (let i = shownTo; i >= 0 && steps[i].by === 'opponent'; i--) lines.unshift(words(theyPlay(steps[i])));
     if (playing) return lines;
     switch (state.phase) {
       case 'move': {
         const step = steps[state.stepIndex];
-        if (step.prompt) lines.push({ text: step.prompt, className: 'prompt' });
-        if (state.feedback) lines.push({ text: state.feedback.text, className: `feedback ${state.feedback.kind}` });
+        if (step.prompt) lines.push(words(step.prompt, 'prompt'));
+        if (state.feedback) lines.push({ text: state.feedback.text, kind: 'feedback', className: `feedback ${state.feedback.kind}` });
         return lines;
       }
       case 'chapter_end':
-        return [...lines, { text: chapter.summary }];
+        return [...lines, words(chapter.summary)];
       case 'done':
-        return [{ text: `You've finished the ${opening.name} lesson.`, className: 'right' }];
+        return [{ text: `You've finished the ${opening.name} lesson.`, kind: 'tick', className: 'right' }];
       default:
         return lines;
     }
@@ -198,16 +203,17 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   // The coach's words (their moves, the prompt, the summary) in a bubble; the tick and feedback as tinted panels.
   const said = (ls: Line[]) => {
     const out: ReactNode[] = [];
-    let words: Line[] = [];
+    let bubble: Line[] = [];
     const flush = () => {
-      if (words.length > 0) out.push(<CoachBubble key={out.length}>{paragraphs(words)}</CoachBubble>);
-      words = [];
+      if (bubble.length > 0) out.push(<CoachBubble key={out.length}>{paragraphs(bubble)}</CoachBubble>);
+      bubble = [];
     };
     for (const line of ls) {
-      if (line.className === 'right' || line.className?.startsWith('feedback')) {
+      if (line.kind === 'words') bubble.push(line);
+      else {
         flush();
         out.push(<p key={out.length} className={line.className}>{line.text}</p>);
-      } else words.push(line);
+      }
     }
     flush();
     return out;

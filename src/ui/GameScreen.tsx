@@ -253,13 +253,13 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
             />
           </div>
         </div>
+        {/* The bar's label, right under it. */}
+        {evalBarRow && <EvalCaption evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
         {clockRow(userColor, 'You')}
         {game && history.length > 0 && !watching && (
           <HistoryBar plies={history.length} viewPly={viewing ? viewPly : null} onStep={actions.stepView} />
         )}
       </div>
-
-      {evalBarRow && <EvalCaption evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
 
       <p className="status" role="status">
         {viewing ? viewingStatus(history, viewPly) : STATUS[phase]}

@@ -36,6 +36,15 @@ describe('EvalBar', () => {
     expect(parts(screen.getByRole('img')).find(([c]) => c === 'white')![1]).toBe('50%'); // even = half and half
   });
 
+  it('playing Black with White clearly ahead: the white part is the larger one, at the top', () => {
+    const e = { cp: 600, mate: null };
+    render(<EvalBar evaluation={e} pending={false} userColor="b" />);
+    const [top, bottom] = parts(screen.getByRole('img', { name: 'White is ahead' }));
+    expect(top[0]).toBe('white');
+    expect(bottom[0]).toBe('black');
+    expect(parseFloat(top[1])).toBeGreaterThan(50);
+  });
+
   it('a forced mate leaves the losing colour a sliver', () => {
     render(<EvalBar evaluation={{ cp: null, mate: -2 }} pending={false} userColor="b" />);
     const bar = screen.getByRole('img', { name: 'Black can force checkmate in 2' });
@@ -47,7 +56,7 @@ describe('EvalBar', () => {
     const { rerender } = render(<EvalBar evaluation={e} pending={false} userColor="w" />);
     expect(screen.getByRole('img', { name: 'Even' })).not.toHaveClass('pending');
     rerender(<EvalBar evaluation={e} pending userColor="w" />);
-    const bar = screen.getByRole('img', { name: 'Even' });
+    const bar = screen.getByRole('img', { name: 'Even (updating)' });
     expect(bar).toHaveClass('pending');
     expect(parts(bar)).toHaveLength(2);
   });

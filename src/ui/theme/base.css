@@ -51,10 +51,6 @@ button.primary {
   background: var(--primary); color: var(--on-primary); border-color: var(--primary);
   box-shadow: 0 var(--edge) 0 var(--primary-edge);
 }
-button.danger {
-  background: var(--danger); color: var(--on-primary); border-color: var(--danger);
-  box-shadow: 0 var(--edge) 0 var(--danger-edge);
-}
 button.link {
   border: none; background: none; box-shadow: none; margin-bottom: 0;
   color: var(--chip-text); padding: 4px 0; min-height: 32px; text-decoration: underline; font-weight: 700;
@@ -64,12 +60,23 @@ button:focus-visible, .button:focus-within, select:focus-visible, input:focus-vi
   outline: 3px solid var(--primary); outline-offset: 2px;
 }
 
-/* Form controls */
+/* Form controls: their edges use --control-edge (3:1 on the card and the page), not the faint --line. */
 input:not([type="checkbox"]):not([type="radio"]), select {
   font: inherit; font-weight: 600; width: 100%; min-height: 44px; padding: 8px 12px; margin: 4px 0 8px;
-  border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--text);
+  border-radius: 12px; border: 2px solid var(--control-edge); background: var(--card); color: var(--text);
 }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); width: 20px; height: 20px; }
+input[type="radio"] { accent-color: var(--primary); width: 20px; height: 20px; }
+/* A drawn checkbox (a native one's edge cannot be coloured): a rounded square, filled with a tick when on. */
+input[type="checkbox"] {
+  appearance: none; flex: none; width: 22px; height: 22px; margin: 0; display: inline-grid; place-content: center;
+  border: 2px solid var(--control-edge); border-radius: 7px; background: var(--card); cursor: pointer;
+}
+input[type="checkbox"]::before {
+  content: ""; width: 11px; height: 6px; margin-top: -3px; transform: rotate(-45deg) scale(0);
+  border: solid var(--on-primary); border-width: 0 0 3px 3px; transition: transform 80ms ease-out;
+}
+input[type="checkbox"]:checked { background: var(--primary); border-color: var(--primary); }
+input[type="checkbox"]:checked::before { transform: rotate(-45deg) scale(1); }
 label { font-weight: 700; display: block; }
 
 /* Cards */
@@ -92,4 +99,6 @@ label { font-weight: 700; display: block; }
  */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Celebration renders nothing under reduced motion; this covers a setting changed while one is on screen. */
+  .celebration { display: none; }
 }

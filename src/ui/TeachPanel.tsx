@@ -1,7 +1,7 @@
 import type { CoachMessage } from '../coach/coach';
-import { Summary } from './CoachPanel';
 import { CoachBubble } from './components/CoachBubble';
 import { OptionTile } from './components/OptionTile';
+import { Summary } from './components/Summary';
 
 interface Props {
   /** The teaching turn message (kind 'teach') for the position on the board; null until it arrives. */

@@ -26,6 +26,26 @@ describe('SettingsScreen export', () => {
   });
 });
 
+describe('SettingsScreen import', () => {
+  it("writes the imported theme to the pre-paint mirror before the app reloads", async () => {
+    localStorage.setItem('chess-coach-theme', 'light');
+    let mirrorAtReload: string | null = null;
+    const db = {
+      importAll: vi.fn(async () => {}),
+      getSettings: async () => ({ ...DEFAULT_SETTINGS, theme: 'dark' as const }),
+    } as unknown as Db;
+    const onImported = vi.fn(() => { mirrorAtReload = localStorage.getItem('chess-coach-theme'); });
+    const { container } = render(
+      <SettingsScreen db={db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={() => {}} onImported={onImported} />,
+    );
+    const file = new File(['{}'], 'backup.json', { type: 'application/json' });
+    await act(async () => { fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } }); });
+    expect(onImported).toHaveBeenCalled();
+    expect(mirrorAtReload).toBe('dark');
+    localStorage.removeItem('chess-coach-theme');
+  });
+});
+
 describe('SettingsScreen appearance', () => {
   const renderWith = (settings = DEFAULT_SETTINGS) => {
     const onSettings = vi.fn();

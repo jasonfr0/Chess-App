@@ -66,8 +66,9 @@ export function PatternsScreen({ profile }: Props) {
       {themes.map(([theme, stat]) => (
         <section className="card pattern" key={theme}>
           <div className="pattern-head">
-            <h2>{THEME_LESSONS[theme].title}</h2>
-            <span className="chip">{countText(stat)}</span>
+            {/* The count in the heading too (hidden), so moving between headings still hears it; the chip is then not read twice. */}
+            <h2>{THEME_LESSONS[theme].title}<span className="visually-hidden">: {countText(stat)}</span></h2>
+            <span className="chip" aria-hidden="true">{countText(stat)}</span>
           </div>
           <p>{THEME_LESSONS[theme].habit}</p>
           {stat.examples.length > 0 && examples(stat.examples)}

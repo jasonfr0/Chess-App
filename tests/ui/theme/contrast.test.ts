@@ -35,6 +35,14 @@ const PAIRS: [string, string, number][] = [
   ['--text', '--btn2', 4.5], ['--on-primary', '--danger', 4.5],
   ['--primary', '--bg', 3], ['--on-accent', '--accent', 4.5],
   ['--progress', '--line', 3], ['--eval-outline', '--bg', 3], ['--eval-white', '--eval-black', 3],
+  // On the secondary button: Resign, the history arrows and Watch icons, a start tile's note.
+  ['--bad-text', '--btn2', 4.5], ['--chip-text', '--btn2', 4.5], ['--muted', '--btn2', 4.5],
+  // Text on chip-coloured panels (a chosen start tile, the clock suggestion, an inline confirmation) and links on the page.
+  ['--text', '--chip-bg', 4.5], ['--chip-text', '--bg', 4.5],
+  // A running clock: the page colour on the text colour.
+  ['--bg', '--text', 4.5],
+  // The edges of text fields, selects and checkboxes.
+  ['--control-edge', '--card', 3], ['--control-edge', '--bg', 3],
 ];
 
 describe('token contrast (WCAG AA)', () => {
