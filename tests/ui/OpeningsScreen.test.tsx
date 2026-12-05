@@ -52,6 +52,18 @@ describe('OpeningsScreen', () => {
     }
   });
 
+  it("each opening's Lesson is its primary action; Practice game and Use in my games stay secondary, in that order", () => {
+    setup();
+    for (const r of screen.getAllByRole('listitem')) {
+      const buttons = within(r).getAllByRole('button');
+      expect(buttons.map((b) => b.textContent)).toEqual(
+        within(r).queryByRole('button', { name: 'Use in my games' }) ? ['Lesson', 'Practice game', 'Use in my games'] : ['Lesson', 'Practice game'],
+      );
+      expect(buttons[0]).toHaveClass('primary');
+      for (const b of buttons.slice(1)) expect(b).not.toHaveClass('primary');
+    }
+  });
+
   it('Use in my games confirms, then saves the selection', () => {
     const { onSettings } = setup();
     fireEvent.click(within(row(nameOf('london'))).getByRole('button', { name: 'Use in my games' }));

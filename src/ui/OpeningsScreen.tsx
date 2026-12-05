@@ -78,7 +78,7 @@ export function OpeningsScreen({ settings, profile, onSettings, onProfile, gameI
                   <OpeningActions
                     opening={o} isChoice={isChoice} gameInProgress={gameInProgress} onPractice={onPractice} onUse={use}
                   >
-                    <button type="button" onClick={() => setLesson(o.id)}>Lesson</button>
+                    <button type="button" className="primary" onClick={() => setLesson(o.id)}>Lesson</button>
                   </OpeningActions>
                 </li>
               );

@@ -190,6 +190,8 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
 
   const squareStyles: Record<string, CSSProperties> = {};
   const last = watchPly ?? (viewing ? history[viewPly] : history.at(-1)); // none at the start
+  const showMoves = !!game && history.length > 0;
+  const canResign = !!game && phase !== 'over' && phase !== 'setup' && phase !== 'loading';
   if (last) {
     squareStyles[last.uci.slice(0, 2)] = lastMoveStyle(colors);
     squareStyles[last.uci.slice(2, 4)] = lastMoveStyle(colors);
@@ -230,7 +232,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
         {/* The board, with the evaluation bar as a slim strip on its left while the setting is on. */}
         <div className={`board-row${evalBarRow ? ' with-eval' : ''}`}>
           {evalBarRow && (
-            <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} userColor={userColor} blank={!!watchPly} />
+            <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} userColor={userColor} blank={!!watchPly} viewing={viewing} />
           )}
           <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
             data-squares={deco.marks.join(' ')}
@@ -254,7 +256,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
           </div>
         </div>
         {/* The bar's label, right under it. */}
-        {evalBarRow && <EvalCaption evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
+        {evalBarRow && <EvalCaption evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} viewing={viewing} />}
         {clockRow(userColor, 'You')}
         {game && history.length > 0 && !watching && (
           <HistoryBar plies={history.length} viewPly={viewing ? viewPly : null} onStep={actions.stepView} />
@@ -375,30 +377,32 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
         />
       )}
 
-      {game && history.length > 0 && (
-        <p className="moves" aria-label="Moves">
-          {history.map((m, i) => (
-            <span key={i}>
-              {i % 2 === 0 && <span className="num">{Math.floor(i / 2) + 1}.</span>}
-              <button
-                type="button" className="move" aria-current={viewing && viewPly === i ? 'step' : undefined}
-                disabled={!!watching} onClick={() => actions.viewPly(i)}
-              >
-                {m.san}
-              </button>{' '}
-            </span>
-          ))}
-        </p>
-      )}
-
-      {game && phase !== 'over' && phase !== 'setup' && phase !== 'loading' && (
-        <div className="actions secondary">
-          <button
-            type="button" className="resign"
-            onClick={() => { if (window.confirm('Resign this game?')) actions.resign(); }}
-          >
-            Resign
-          </button>
+      {/* The move list and Resign in one light card, Resign at its end. */}
+      {(showMoves || canResign) && (
+        <div className="card moves-card">
+          {showMoves && (
+            <p className="moves" aria-label="Moves">
+              {history.map((m, i) => (
+                <span key={i}>
+                  {i % 2 === 0 && <span className="num">{Math.floor(i / 2) + 1}.</span>}
+                  <button
+                    type="button" className="move" aria-current={viewing && viewPly === i ? 'step' : undefined}
+                    disabled={!!watching} onClick={() => actions.viewPly(i)}
+                  >
+                    {m.san}
+                  </button>{' '}
+                </span>
+              ))}
+            </p>
+          )}
+          {canResign && (
+            <button
+              type="button" className="resign"
+              onClick={() => { if (window.confirm('Resign this game?')) actions.resign(); }}
+            >
+              Resign
+            </button>
+          )}
         </div>
       )}
     </div>

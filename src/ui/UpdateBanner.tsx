@@ -7,8 +7,8 @@ interface Props {
   onDismiss: () => void;
 }
 
-/** The gap between the banner and the bottom bar beneath it (styles.css `.update-banner`). */
-const GAP_PX = 8;
+/** The gap between the banner and the bottom bar beneath it: its edge shadow and a clear 8px (styles.css `.update-banner`). */
+const GAP_PX = 12;
 
 /** A bar shown when a new version of the app has been downloaded and is ready to use. */
 export function UpdateBanner({ needRefresh, onReload, onDismiss }: Props) {

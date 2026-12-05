@@ -29,7 +29,7 @@ describe('UpdateBanner', () => {
       vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(90);
       const root = document.documentElement;
       const { rerender } = render(<UpdateBanner needRefresh onReload={() => {}} onDismiss={() => {}} />);
-      expect(root.style.getPropertyValue('--update-banner-h')).toBe('98px'); // its height and the gap beneath it
+      expect(root.style.getPropertyValue('--update-banner-h')).toBe('102px'); // its height and the gap beneath it (its edge shadow and a clear 8px)
       rerender(<UpdateBanner needRefresh={false} onReload={() => {}} onDismiss={() => {}} />);
       expect(root.style.getPropertyValue('--update-banner-h')).toBe('');
     });

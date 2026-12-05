@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import tokens from '../../../src/ui/theme/tokens.css?raw';
+import { boardColors, squareColorOptions } from '../../../src/ui/theme/boardColors';
 
 /** The hex colour tokens of one theme block of tokens.css (aliases and non-colours are skipped). */
 function colours(mode: 'light' | 'dark'): Record<string, string> {
@@ -61,4 +62,19 @@ describe('token contrast (WCAG AA)', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
   });
+});
+
+describe('board coordinates (WCAG AA)', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const c = boardColors(mode);
+    it(`${mode}: the coordinate ink is at least 4.5:1 on both square colours`, () => {
+      expect(contrast(c.notation, c.light)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.notation, c.dark)).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${mode}: both squares' coordinates are drawn in that ink`, () => {
+      const o = squareColorOptions(c);
+      expect(o.lightSquareNotationStyle.color).toBe(c.notation);
+      expect(o.darkSquareNotationStyle.color).toBe(c.notation);
+    });
+  }
 });

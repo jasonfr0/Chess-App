@@ -19,7 +19,7 @@ export default defineConfig({
         scope: '/Chess-App/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#2f6bff',
+        theme_color: '#f4f7fb',
         background_color: '#f4f7fb',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

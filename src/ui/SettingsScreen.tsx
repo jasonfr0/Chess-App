@@ -75,13 +75,17 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
     if (!file) return;
     try {
       await db.importAll(await file.text());
-      setBackupStatus('Backup restored.');
-      // The page reloads next: its pre-paint script then shows the restored theme from the first frame.
-      rememberTheme((await db.getSettings()).theme);
-      onImported();
     } catch (e) {
       setBackupStatus(e instanceof Error ? e.message : String(e));
+      return;
     }
+    setBackupStatus('Backup restored.');
+    // The page reloads next: its pre-paint script then shows the restored theme from the first frame.
+    // Reading it back is a nicety: if it fails, the app still applies the restored theme once loaded.
+    try {
+      rememberTheme((await db.getSettings()).theme);
+    } catch { /* the mirror keeps its old value until the app loads */ }
+    onImported();
   };
 
   return (

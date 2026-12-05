@@ -541,6 +541,27 @@ describe('GameScreen', () => {
     expect(screen.getByLabelText('Moves')).toHaveTextContent('1.e4 e5');
   });
 
+  it('the move list and Resign share one card, Resign at its end; Resign still asks first', async () => {
+    await setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    const resign = screen.getByRole('button', { name: 'Resign' });
+    expect(resign.closest('.moves-card')).not.toBeNull(); // before any move, Resign alone
+    drop('e2', 'e4');
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    const moves = screen.getByLabelText('Moves');
+    expect(moves.tagName).toBe('P');
+    const home = moves.closest('.moves-card');
+    expect(home).toHaveClass('card');
+    expect(home).toContainElement(screen.getByRole('button', { name: 'Resign' }));
+    expect(moves.compareDocumentPosition(screen.getByRole('button', { name: 'Resign' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Resign' }));
+    expect(confirm).toHaveBeenCalledWith('Resign this game?');
+    expect(screen.getByRole('button', { name: 'Resign' })).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
   it('reports game-list changes at the start and end of a game only', async () => {
     const { onGameListChanged } = await setup();
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
@@ -1044,7 +1065,8 @@ describe('GameScreen board decorations', () => {
     const { db, onProfile, setSettings } = await setup(undefined, { settings: { ...DEFAULT_SETTINGS, evalBar: true } });
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
     await waitFor(() => expect(board.options?.allowDragging).toBe(true));
-    expect(screen.getByRole('img', { name: 'No evaluation yet' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'No evaluation yet' })).toBeInTheDocument(); // the live position: on its way
+    expect(screen.getByText('No evaluation yet', { selector: '.eval-caption' })).toBeInTheDocument();
     setSettings(DEFAULT_SETTINGS);
     expect(screen.queryByRole('img', { name: 'No evaluation yet' })).not.toBeInTheDocument();
     drop('e2', 'e4');
@@ -1105,7 +1127,10 @@ describe('GameScreen board decorations', () => {
     await waitFor(() => expect(engine.calls.some((c) => c.depth === 10)).toBe(true));
     // Back through the history while the opponent thinks; their reply lands while the user is still looking back.
     fireEvent.click(screen.getByRole('button', { name: 'Previous move' }));
-    expect(screen.getByRole('img', { name: 'No evaluation yet' })).toBeInTheDocument();
+    // A viewed position with no value says so for that position (it is not on its way), caption and name alike.
+    expect(screen.getByRole('img', { name: 'No evaluation for this position' })).toBeInTheDocument();
+    expect(screen.getByText('No evaluation for this position', { selector: '.eval-caption' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'No evaluation yet' })).not.toBeInTheDocument();
     act(() => engine.release());
     await waitFor(() => expect(within(screen.getByLabelText('Moves')).getAllByRole('button')).toHaveLength(2));
     setSettings(DEFAULT_SETTINGS);

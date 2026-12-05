@@ -44,6 +44,38 @@ describe('SettingsScreen import', () => {
     expect(mirrorAtReload).toBe('dark');
     localStorage.removeItem('chess-coach-theme');
   });
+
+  it('a failure to read the restored theme never blocks the reload or shows an error', async () => {
+    const db = {
+      importAll: vi.fn(async () => {}),
+      getSettings: vi.fn(async () => { throw new Error('read failed'); }),
+    } as unknown as Db;
+    const onImported = vi.fn();
+    const { container } = render(
+      <SettingsScreen db={db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={() => {}} onImported={onImported} />,
+    );
+    const file = new File(['{}'], 'backup.json', { type: 'application/json' });
+    await act(async () => { fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } }); });
+    expect(db.getSettings).toHaveBeenCalled();
+    expect(onImported).toHaveBeenCalledOnce();
+    expect(screen.getByText('Backup restored.')).toBeInTheDocument();
+    expect(screen.queryByText('read failed')).not.toBeInTheDocument();
+  });
+
+  it('a failed import shows its error and does not reload', async () => {
+    const db = {
+      importAll: vi.fn(async () => { throw new Error('Not a backup file'); }),
+      getSettings: vi.fn(async () => DEFAULT_SETTINGS),
+    } as unknown as Db;
+    const onImported = vi.fn();
+    const { container } = render(
+      <SettingsScreen db={db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={() => {}} onImported={onImported} />,
+    );
+    const file = new File(['{}'], 'backup.json', { type: 'application/json' });
+    await act(async () => { fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } }); });
+    expect(onImported).not.toHaveBeenCalled();
+    expect(screen.getByText('Not a backup file')).toBeInTheDocument();
+  });
 });
 
 describe('SettingsScreen appearance', () => {

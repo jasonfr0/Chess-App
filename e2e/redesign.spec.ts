@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const TABS = ['Play', 'Openings', 'Patterns', 'Settings'] as const;
-// Every caption the evaluation bar can show: colour-named, never "you" or a bare number.
-const EVAL_LABEL = /^(Even|No evaluation yet|(White|Black) (is a little ahead|is ahead|is winning|can force checkmate in \d+))$/;
+// Every caption the evaluation bar shows for a value the engine reported: colour-named, never "you" or a bare number.
+const EVALUATED = /^(Even|(White|Black) (is a little ahead|is ahead|is winning|can force checkmate in \d+))$/;
 
 // White to move: Ba6?? (f1-a6) drops the bishop (as in smoke.spec.ts).
 const HANGING_FEN = 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3';
@@ -147,11 +147,17 @@ test('the evaluation bar appears when switched on and shows a label', async ({ p
   await page.getByRole('checkbox', { name: 'Evaluation bar' }).check();
   await tab(page, 'Play');
   // A two-tone strip on the board's left, named by its caption, which sits right under the board.
-  const bar = page.getByRole('img', { name: /^(Even|No evaluation yet|White|Black)/ });
+  const bar = page.getByRole('img', { name: /^(Even|No evaluation|White|Black)/ });
   await expect(bar).toBeVisible();
   const caption = page.locator('.eval-caption');
-  await expect(caption).toHaveText(EVAL_LABEL, { timeout: 20_000 });
-  await expect(bar).toHaveAccessibleName(new RegExp(`^${await caption.innerText()}( \\(updating\\))?$`));
+  // Wait for a real value (not a "No evaluation…" caption); caption and name are read together, in one snapshot.
+  await expect.poll(async () => {
+    const { text, name } = await page.evaluate(() => ({
+      text: document.querySelector<HTMLElement>('.eval-caption')?.innerText ?? '',
+      name: document.querySelector('.eval-bar')?.getAttribute('aria-label') ?? '',
+    }));
+    return { evaluated: EVALUATED.test(text), named: name === text || name === `${text} (updating)` };
+  }, { timeout: 20_000 }).toEqual({ evaluated: true, named: true });
   const [barBox, boardBox, captionBox] = await Promise.all([bar.boundingBox(), page.locator('.board').boundingBox(), caption.boundingBox()]);
   expect(barBox!.x + barBox!.width).toBeLessThanOrEqual(boardBox!.x);
   expect(Math.abs(barBox!.height - boardBox!.height)).toBeLessThan(2);

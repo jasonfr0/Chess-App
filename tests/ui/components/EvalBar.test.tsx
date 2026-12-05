@@ -68,6 +68,18 @@ describe('EvalBar', () => {
     expect(parts(bar)).toEqual([]);
   });
 
+  it('a viewed (non-live) position with no value: named "No evaluation for this position"', () => {
+    render(<EvalBar evaluation={null} pending={false} userColor="w" viewing />);
+    const bar = screen.getByRole('img', { name: 'No evaluation for this position' });
+    expect(bar).toHaveClass('empty');
+    expect(screen.queryByRole('img', { name: 'No evaluation yet' })).not.toBeInTheDocument();
+  });
+
+  it('a viewed position with a value is named by it as usual', () => {
+    render(<EvalBar evaluation={{ cp: 0, mate: null }} pending={false} userColor="w" viewing />);
+    expect(screen.getByRole('img', { name: 'Even' })).toBeInTheDocument();
+  });
+
   it('blank keeps the strip with no value and nothing for a screen reader', () => {
     const { container } = render(<EvalBar evaluation={{ cp: 450, mate: null }} pending={false} userColor="w" blank />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -91,6 +103,11 @@ describe('EvalCaption', () => {
     expect(container.querySelector('.eval-caption')).toHaveTextContent('No evaluation yet');
     rerender(<EvalCaption evaluation={{ cp: 0, mate: null }} pending={false} blank />);
     expect(container.querySelector('.eval-caption')).toHaveClass('blank');
+  });
+
+  it('a viewed position with no value: No evaluation for this position', () => {
+    const { container } = render(<EvalCaption evaluation={null} pending={false} viewing />);
+    expect(container.querySelector('.eval-caption')).toHaveTextContent(/^No evaluation for this position$/);
   });
 
   it('pending is marked too', () => {

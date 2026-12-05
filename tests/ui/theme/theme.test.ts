@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import tokens from '../../../src/ui/theme/tokens.css?raw';
 import indexHtml from '../../../index.html?raw';
+import viteConfig from '../../../vite.config.ts?raw';
 import { applyTheme, resolveTheme, useResolvedTheme, watchSystemTheme, type Theme } from '../../../src/ui/theme/theme';
 
 /** The value of `--name` in the light (`:root`) or dark (`:root[data-theme="dark"]`) block of tokens.css. */
@@ -128,5 +129,13 @@ describe('index.html', () => {
     expect(indexHtml).toContain(`dark ? '${dark}' : '${light}'`);
     // No other colour is written into the page before the app loads.
     expect([...new Set(indexHtml.match(/#[0-9a-f]{6}/gi))].sort()).toEqual([dark, light].sort());
+  });
+});
+
+describe('web app manifest (vite.config.ts)', () => {
+  it("its theme and background colours are the light theme's page background", () => {
+    const light = token('light', '--bg');
+    expect(/theme_color:\s*'([^']+)'/.exec(viteConfig)?.[1]).toBe(light);
+    expect(/background_color:\s*'([^']+)'/.exec(viteConfig)?.[1]).toBe(light);
   });
 });
