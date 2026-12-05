@@ -173,12 +173,18 @@ A new optional feature built with the redesign, because it lives on the game scr
 
 - **Setting.** `Settings.evalBar?: boolean`, off by default, labelled "Evaluation bar", next to
   attack lines in Settings.
-- **Where and what.** A slim bar along the top edge of the board in the new style. The user's side
-  fills from the left; it slides as the evaluation changes (animated, off under reduced motion).
-  Next to it a plain label in the user's terms, never a bare number: "Even", "You're a little
-  ahead", "You're ahead", "You're winning", and the same four for "They're…"; with a forced mate,
-  "You can force checkmate in 3" / "They can force checkmate in 3". *(builder's call on the exact
-  thresholds; suggested: under 0.6 pawns even, to 2 a little ahead, to 6 ahead, beyond winning.)*
+- **Where and what (revised 2026-12-05 after the user saw the first version, which read as a
+  progress bar).** A two-tone bar in the Chess.com / Lichess convention: always fully filled, part
+  white and part black, the split moving toward whoever is ahead (even = half and half). It is a
+  slim vertical strip along the left edge of the board, the same height as the board, with the
+  user's colour at the bottom; the board narrows by the strip's width (about 12px including the
+  gap) only while the bar is on. The white and black parts are fixed colours with a thin outline so
+  both stay visible in the light and dark themes. The split animates (off under reduced motion).
+  A small, muted, plain-language label sits under the board and names the colours, never "you" or
+  "they" and never a bare number: "Even", "White is a little ahead", "White is ahead", "White is
+  winning" and the same for Black; with a forced mate, "White can force checkmate in 3".
+  *(Thresholds, builder's call: under 0.8 pawns even, to 3 a little ahead, to 9 ahead, beyond
+  winning — calibrated so that being one piece down reads "ahead", not "winning".)*
 - **Source.** The evaluation the coach's engine already computes for each position; no extra
   engine search and no added waiting. While a position is still being analysed the bar keeps its
   last value, dimmed. If the engine gives nothing, the bar shows no value rather than a guess.
