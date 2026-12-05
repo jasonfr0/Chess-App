@@ -1013,15 +1013,31 @@ describe('GameScreen board decorations', () => {
     expect(document.querySelector('.eval-bar')).toBeNull();
   });
 
-  it('bar present above the board when on', async () => {
+  it('bar present beside the board when on, its label under the board', async () => {
     const coach = fakeCoach();
     coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['e2e4'], cp: 450, mate: null }] }));
     await setup(undefined, { coach, settings: { ...DEFAULT_SETTINGS, evalBar: true } });
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
     await waitFor(() => expect(board.options?.allowDragging).toBe(true));
-    const bar = screen.getByRole('img', { name: "You're ahead" });
-    expect(bar.closest('.board-area')).not.toBeNull();
+    const bar = screen.getByRole('img', { name: 'White is ahead' });
+    // One row: the strip first (left), then the board.
+    expect(bar.parentElement).toBe(boardEl().parentElement);
     expect(bar.compareDocumentPosition(boardEl()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The visible label comes after the board and is not announced a second time.
+    const caption = screen.getByText('White is ahead', { selector: '.eval-caption' });
+    expect(boardEl().compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(caption).toHaveAttribute('aria-hidden', 'true');
+    expect([...bar.querySelectorAll('.eval-part')].at(-1)).toHaveClass('white'); // the user's colour at the bottom
+  });
+
+  it('playing Black, black is the bottom part of the bar', async () => {
+    const coach = fakeCoach();
+    coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['e7e5'], cp: 0, mate: null }] }));
+    await setup('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1', { coach, settings: { ...DEFAULT_SETTINGS, evalBar: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    const bar = screen.getByRole('img', { name: 'Even' });
+    expect([...bar.querySelectorAll('.eval-part')].map((p) => p.classList.contains('white') ? 'white' : 'black')).toEqual(['white', 'black']);
   });
 
   it('a move with the bar shown, then switched off, is still assisted', async () => {
@@ -1112,17 +1128,18 @@ describe('GameScreen board decorations', () => {
     await waitFor(() => expect(board.options?.allowDragging).toBe(true));
     drop('a2', 'a3');
     await screen.findByRole('alertdialog');
-    expect(screen.getByRole('img', { name: "They're ahead" })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Black is ahead' })).toBeInTheDocument();
     const row = document.querySelector('.eval-bar');
     fireEvent.click(screen.getByRole('button', { name: '▶ Watch what happens' }));
     const blank = document.querySelector('.eval-bar')!;
     expect(blank).toBe(row); // the same row stays mounted: the board does not move
     expect(blank).toHaveClass('blank');
     expect(blank).toHaveAttribute('aria-hidden', 'true');
-    expect(blank.querySelector('.eval-fill')).toBeNull();
+    expect(blank.querySelector('.eval-part')).toBeNull();
+    expect(document.querySelector('.eval-caption')).toHaveClass('blank');
     expect(screen.queryByRole('img', { name: /even|ahead|winning|checkmate|no evaluation/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back to the card' }));
-    expect(screen.getByRole('img', { name: "They're ahead" })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Black is ahead' })).toBeInTheDocument();
   });
 
   it('shows attack lines during the user\'s turn only', async () => {

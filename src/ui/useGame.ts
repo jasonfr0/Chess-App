@@ -112,7 +112,7 @@ export interface GameView {
   /** FEN in which the evaluation bar was displayed during the user's decision: a move from it counts as made with it. */
   evalShownFor: string | null;
   /**
-   * The engine's evaluation (user's POV) of the viewed history position, else the live one; null when
+   * The engine's evaluation (White's POV) of the viewed history position, else the live one; null when
    * the engine has given none. Only what the coach's search reported: nothing is searched for the bar.
    */
   evaluation: Evaluation | null;
@@ -305,7 +305,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       ? (v.viewPly < 0 ? history[0].fenBefore : history[v.viewPly].fenAfter) : null;
     const fen = viewed ?? game.fen();
     const analysis = d.current.coach.evaluation?.(fen) ?? null;
-    let evaluation = evaluationFor(analysis, fen, game.userColor);
+    let evaluation = evaluationFor(analysis, fen);
     let evaluationPending = false;
     if (viewed === null) {
       if (analysis) liveEvaluation.current = evaluation;

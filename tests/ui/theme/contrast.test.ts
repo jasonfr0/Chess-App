@@ -34,7 +34,7 @@ const PAIRS: [string, string, number][] = [
   ['--good-text', '--card', 4.5], ['--bad-text', '--card', 4.5],
   ['--text', '--btn2', 4.5], ['--on-primary', '--danger', 4.5],
   ['--primary', '--bg', 3], ['--on-accent', '--accent', 4.5],
-  ['--progress', '--line', 3], ['--primary', '--eval-track', 3],
+  ['--progress', '--line', 3], ['--eval-outline', '--bg', 3], ['--eval-white', '--eval-black', 3],
 ];
 
 describe('token contrast (WCAG AA)', () => {

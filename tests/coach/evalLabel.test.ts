@@ -12,52 +12,62 @@ const analysis = (fen: string, score: { cp: number | null; mate: number | null }
 );
 
 describe('evalLabel', () => {
-  it('names the thresholds for the user', () => {
+  it('names White at each threshold', () => {
     expect(evalLabel(cp(0))).toBe('Even');
     expect(evalLabel(cp(79))).toBe('Even');
-    expect(evalLabel(cp(80))).toBe("You're a little ahead");
-    expect(evalLabel(cp(299))).toBe("You're a little ahead");
-    expect(evalLabel(cp(300))).toBe("You're ahead");
-    expect(evalLabel(cp(899))).toBe("You're ahead");
-    expect(evalLabel(cp(900))).toBe("You're winning");
+    expect(evalLabel(cp(80))).toBe('White is a little ahead');
+    expect(evalLabel(cp(299))).toBe('White is a little ahead');
+    expect(evalLabel(cp(300))).toBe('White is ahead');
+    expect(evalLabel(cp(899))).toBe('White is ahead');
+    expect(evalLabel(cp(900))).toBe('White is winning');
   });
-  it('names the thresholds for the opponent', () => {
+  it('names Black at each threshold', () => {
     expect(evalLabel(cp(-0))).toBe('Even');
     expect(evalLabel(cp(-79))).toBe('Even');
-    expect(evalLabel(cp(-80))).toBe("They're a little ahead");
-    expect(evalLabel(cp(-299))).toBe("They're a little ahead");
-    expect(evalLabel(cp(-300))).toBe("They're ahead");
-    expect(evalLabel(cp(-899))).toBe("They're ahead");
-    expect(evalLabel(cp(-900))).toBe("They're winning");
-    expect(evalLabel(cp(-665))).toBe("They're ahead"); // one hanging bishop, as this engine reports it
+    expect(evalLabel(cp(-80))).toBe('Black is a little ahead');
+    expect(evalLabel(cp(-299))).toBe('Black is a little ahead');
+    expect(evalLabel(cp(-300))).toBe('Black is ahead');
+    expect(evalLabel(cp(-899))).toBe('Black is ahead');
+    expect(evalLabel(cp(-900))).toBe('Black is winning');
+    expect(evalLabel(cp(-665))).toBe('Black is ahead'); // one hanging bishop, as this engine reports it
   });
-  it('names a forced mate for and against', () => {
-    expect(evalLabel(mate(3))).toBe('You can force checkmate in 3');
-    expect(evalLabel(mate(-3))).toBe('They can force checkmate in 3');
+  it('names a forced mate for either colour', () => {
+    expect(evalLabel(mate(3))).toBe('White can force checkmate in 3');
+    expect(evalLabel(mate(-3))).toBe('Black can force checkmate in 3');
+  });
+  it('never says you, they or a bare number', () => {
+    for (const e of [cp(0), cp(150), cp(-450), cp(2000), mate(2), mate(-1)]) {
+      expect(evalLabel(e)).not.toMatch(/\b(you|they)\b|^-?\d+$/i);
+    }
   });
 });
 
-describe('evaluationFor', () => {
-  it('keeps the sign when it is the user to move, flips it when it is the opponent', () => {
-    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: 120, mate: null }), WHITE_TO_MOVE, 'w')).toEqual(cp(120));
-    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: 120, mate: null }), BLACK_TO_MOVE, 'w')).toEqual(cp(-120));
-    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: 120, mate: null }), BLACK_TO_MOVE, 'b')).toEqual(cp(120));
-    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: 120, mate: null }), WHITE_TO_MOVE, 'b')).toEqual(cp(-120));
+describe('evaluationFor (White\'s point of view)', () => {
+  it('keeps the sign with White to move, flips it with Black to move', () => {
+    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: 120, mate: null }), WHITE_TO_MOVE)).toEqual(cp(120));
+    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: 120, mate: null }), BLACK_TO_MOVE)).toEqual(cp(-120));
   });
-  it('turns a mate score to the user for both colours', () => {
-    // The side to move mates in 2: good for the user only when the user is the side to move.
-    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: 2 }), WHITE_TO_MOVE, 'w')).toEqual(mate(2));
-    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: 2 }), WHITE_TO_MOVE, 'b')).toEqual(mate(-2));
-    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: null, mate: -1 }), BLACK_TO_MOVE, 'w')).toEqual(mate(1));
-    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: null, mate: -1 }), BLACK_TO_MOVE, 'b')).toEqual(mate(-1));
+  it('turns a mate score to White for either side to move', () => {
+    // The side to move mates in 2.
+    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: 2 }), WHITE_TO_MOVE)).toEqual(mate(2));
+    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: null, mate: 2 }), BLACK_TO_MOVE)).toEqual(mate(-2));
+    // The side to move is mated in 1.
+    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: -1 }), WHITE_TO_MOVE)).toEqual(mate(-1));
+    expect(evaluationFor(analysis(BLACK_TO_MOVE, { cp: null, mate: -1 }), BLACK_TO_MOVE)).toEqual(mate(1));
+  });
+  it('does not depend on which colour the user plays: the label names the colour', () => {
+    // Black to move, Black 2.5 pawns up: "Black is ahead" whether the user is White or Black.
+    const e = evaluationFor(analysis(BLACK_TO_MOVE, { cp: 450, mate: null }), BLACK_TO_MOVE)!;
+    expect(evalLabel(e)).toBe('Black is ahead');
+    expect(evalFraction(e)).toBeLessThan(0.5); // the white part is the smaller
   });
   it('a level position stays 0, not -0', () => {
-    expect(Object.is(evaluationFor(analysis(BLACK_TO_MOVE, { cp: 0, mate: null }), BLACK_TO_MOVE, 'w')!.cp, 0)).toBe(true);
+    expect(Object.is(evaluationFor(analysis(BLACK_TO_MOVE, { cp: 0, mate: null }), BLACK_TO_MOVE)!.cp, 0)).toBe(true);
   });
   it('is null when the engine gave nothing', () => {
-    expect(evaluationFor(null, WHITE_TO_MOVE, 'w')).toBeNull();
-    expect(evaluationFor({ fen: WHITE_TO_MOVE, depth: 0, lines: [] }, WHITE_TO_MOVE, 'w')).toBeNull();
-    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: null }), WHITE_TO_MOVE, 'w')).toBeNull();
+    expect(evaluationFor(null, WHITE_TO_MOVE)).toBeNull();
+    expect(evaluationFor({ fen: WHITE_TO_MOVE, depth: 0, lines: [] }, WHITE_TO_MOVE)).toBeNull();
+    expect(evaluationFor(analysis(WHITE_TO_MOVE, { cp: null, mate: null }), WHITE_TO_MOVE)).toBeNull();
   });
 });
 
@@ -73,7 +83,7 @@ describe('evalFraction', () => {
     expect(evalFraction(cp(100))).toBeGreaterThan(0.5);
     expect(evalFraction(cp(-100))).toBeLessThan(0.5);
   });
-  it('a forced mate fills the bar to its ends', () => {
+  it('a forced mate gives White (or Black) the most of the bar', () => {
     expect(evalFraction(mate(3))).toBe(0.95);
     expect(evalFraction(mate(-3))).toBe(0.05);
   });

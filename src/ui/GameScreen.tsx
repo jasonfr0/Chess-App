@@ -15,7 +15,7 @@ import { MistakeCard } from './MistakeCard';
 import { PromotionPicker } from './PromotionPicker';
 import { RecapCard } from './RecapCard';
 import { Icon, type IconName } from './components/Icon';
-import { EvalBar } from './components/EvalBar';
+import { EvalBar, EvalCaption } from './components/EvalBar';
 import { levelAt, useGame, type GameDeps, type Phase } from './useGame';
 import { TARGET, useTapToMove } from './useTapToMove';
 import { boardColors, squareColorOptions, type BoardColors } from './theme/boardColors';
@@ -227,32 +227,39 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
       {/* The board with its clocks and history arrows; anything that belongs right above the board goes before it. */}
       <div className="board-area">
         {clockRow(opponentColor, 'Opponent')}
-        {evalBarRow && <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
-        <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
-          data-squares={deco.marks.join(' ')}
-        >
-          <Chessboard
-            options={{
-              id: 'game',
-              position: boardFen ?? START_FEN,
-              boardOrientation: userColor === 'w' ? 'white' : 'black',
-              allowDragging: canMove,
-              allowDrawingArrows: false,
-              arrows,
-              squareStyles,
-              ...squareColorOptions(colors),
-              animationDurationInMs: 200,
-              onPieceDrop: ({ sourceSquare, targetSquare }) =>
-                targetSquare !== null && canMove ? tryMove(sourceSquare, targetSquare) : false,
-              onSquareClick,
-            }}
-          />
+        {/* The board, with the evaluation bar as a slim strip on its left while the setting is on. */}
+        <div className={`board-row${evalBarRow ? ' with-eval' : ''}`}>
+          {evalBarRow && (
+            <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} userColor={userColor} blank={!!watchPly} />
+          )}
+          <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
+            data-squares={deco.marks.join(' ')}
+          >
+            <Chessboard
+              options={{
+                id: 'game',
+                position: boardFen ?? START_FEN,
+                boardOrientation: userColor === 'w' ? 'white' : 'black',
+                allowDragging: canMove,
+                allowDrawingArrows: false,
+                arrows,
+                squareStyles,
+                ...squareColorOptions(colors),
+                animationDurationInMs: 200,
+                onPieceDrop: ({ sourceSquare, targetSquare }) =>
+                  targetSquare !== null && canMove ? tryMove(sourceSquare, targetSquare) : false,
+                onSquareClick,
+              }}
+            />
+          </div>
         </div>
         {clockRow(userColor, 'You')}
         {game && history.length > 0 && !watching && (
           <HistoryBar plies={history.length} viewPly={viewing ? viewPly : null} onStep={actions.stepView} />
         )}
       </div>
+
+      {evalBarRow && <EvalCaption evaluation={view.evaluation} pending={view.evaluationPending} blank={!!watchPly} />}
 
       <p className="status" role="status">
         {viewing ? viewingStatus(history, viewPly) : STATUS[phase]}

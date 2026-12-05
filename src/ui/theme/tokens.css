@@ -17,7 +17,9 @@
   --on-accent: #1f2a44;
   --good: #18b26b;
   --progress: #12925a;     /* --good darkened: 3:1 against the --line track */
-  --eval-track: #e3e9f3;   /* the evaluation bar's track (= --line): --primary fill 3.8:1 */
+  --eval-white: #f7f7f2;   /* the evaluation bar's two parts: fixed in both themes */
+  --eval-black: #26282e;
+  --eval-outline: #7d879c; /* 3:1 on the page, so the white part stays visible */
   --chip-bg: #e8efff;
   --chip-text: #2a5fe6;    /* mock #2f6bff: 3.9:1 on the chip */
   --btn2: #ffffff;
@@ -48,7 +50,9 @@
   --on-accent: #101626;
   --good: #3ee6b0;
   --progress: #3ee6b0;
-  --eval-track: #1b2338;   /* darker than --line so the --primary fill keeps 3:1 */
+  --eval-white: #f7f7f2;
+  --eval-black: #26282e;
+  --eval-outline: #7a86a8; /* 3:1 on the page, so the black part stays visible */
   --chip-bg: #2a2f5a;
   --chip-text: #b9a8ff;
   --btn2: #232d49;

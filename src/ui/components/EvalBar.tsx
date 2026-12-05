@@ -1,29 +1,43 @@
 import { evalFraction, evalLabel, type Evaluation } from '../../coach/evalLabel';
+import type { Color } from '../../types';
 
 export const NO_EVALUATION = 'No evaluation yet';
 
+const labelOf = (evaluation: Evaluation | null) => (evaluation ? evalLabel(evaluation) : NO_EVALUATION);
+
+interface BarProps {
+  /** From White's side. */
+  evaluation: Evaluation | null;
+  pending: boolean;
+  /** The user's colour sits at the bottom, as on their side of the board. */
+  userColor: Color;
+  blank?: boolean;
+}
+
 /**
- * The evaluation bar: the user's share fills the track from the left, with the label beside it. An image
- * named by its label (not a progressbar). `pending` dims the last value while the next search runs;
- * with no evaluation the track is empty and says so. `blank` keeps the row's place (same height) with
- * an empty track, no visible label and nothing for a screen reader: the board below does not move.
+ * The evaluation bar: a vertical strip beside the board, always fully filled white and black, the
+ * split moving toward whoever is ahead. An image named by its label (the visible caption is hidden
+ * from assistive tech). `pending` dims the last value while the next search runs; with no value the
+ * strip is neutral and empty. `blank` (the Watch player) keeps the strip's place with no value and
+ * nothing for a screen reader, so the board does not move.
  */
-export function EvalBar({ evaluation, pending, blank = false }: { evaluation: Evaluation | null; pending: boolean; blank?: boolean }) {
-  const label = evaluation ? evalLabel(evaluation) : NO_EVALUATION;
-  if (blank) {
-    return (
-      <div className="eval-bar blank" aria-hidden="true">
-        <div className="eval-track" />
-        <span className="eval-label">{label}</span>
-      </div>
-    );
-  }
+export function EvalBar({ evaluation, pending, userColor, blank = false }: BarProps) {
+  if (blank) return <div className="eval-bar blank" aria-hidden="true" />;
+  if (!evaluation) return <div className="eval-bar empty" role="img" aria-label={NO_EVALUATION} />;
+  const white = <div key="w" className="eval-part white" style={{ height: `${evalFraction(evaluation) * 100}%` }} />;
+  const black = <div key="b" className="eval-part black" />;
   return (
-    <div className={`eval-bar${pending ? ' pending' : ''}`} role="img" aria-label={label}>
-      <div className="eval-track">
-        {evaluation && <div className="eval-fill" style={{ width: `${evalFraction(evaluation) * 100}%` }} />}
-      </div>
-      <span className="eval-label">{label}</span>
+    <div className={`eval-bar${pending ? ' pending' : ''}`} role="img" aria-label={labelOf(evaluation)}>
+      {userColor === 'w' ? [black, white] : [white, black]}
     </div>
+  );
+}
+
+/** The bar's label in small muted text under the board. Hidden from assistive tech: the bar is named by it. */
+export function EvalCaption({ evaluation, pending, blank = false }: { evaluation: Evaluation | null; pending: boolean; blank?: boolean }) {
+  return (
+    <p className={`eval-caption${pending ? ' pending' : ''}${blank ? ' blank' : ''}`} aria-hidden="true">
+      {labelOf(evaluation)}
+    </p>
   );
 }
