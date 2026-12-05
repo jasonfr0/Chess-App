@@ -83,6 +83,13 @@ describe('evalFraction', () => {
     expect(evalFraction(cp(100))).toBeGreaterThan(0.5);
     expect(evalFraction(cp(-100))).toBeLessThan(0.5);
   });
+  it('is gentle enough to agree with the labels: one piece down leaves about a fifth', () => {
+    expect(evalFraction(cp(-665))).toBeGreaterThan(0.2);
+    expect(evalFraction(cp(-665))).toBeLessThan(0.25);
+    expect(1 - evalFraction(cp(665))).toBeGreaterThan(0.2);
+    expect(1 - evalFraction(cp(665))).toBeLessThan(0.25);
+    expect(evalFraction(cp(300))).toBeCloseTo(0.5 + 0.45 * Math.tanh(300 / 900), 10);
+  });
   it('a forced mate gives White (or Black) the most of the bar', () => {
     expect(evalFraction(mate(3))).toBe(0.95);
     expect(evalFraction(mate(-3))).toBe(0.05);

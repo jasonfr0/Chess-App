@@ -21,7 +21,7 @@ const LEAST = 0.05;
 /** White's share of the bar, 0.05–0.95; 0.5 is even; a forced mate for White 0.95, for Black 0.05. */
 export function evalFraction(e: Evaluation): number {
   if (e.mate !== null) return e.mate > 0 ? MOST : LEAST;
-  const share = 0.5 + 0.45 * Math.tanh((e.cp ?? 0) / 400);
+  const share = 0.5 + 0.45 * Math.tanh((e.cp ?? 0) / 900);
   return Math.min(MOST, Math.max(LEAST, share));
 }
 
