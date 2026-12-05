@@ -3,7 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f7fb" />
     <title>Chess Coach</title>
+    <!-- Sets the theme before first paint (no flash of the wrong one); applyTheme in src/ui/theme/theme.ts takes over once the app loads. -->
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('chess-coach-theme'); } catch (e) { /* storage blocked */ }
+        var dark = t === 'dark' || (t !== 'light' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#101626' : '#f4f7fb');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -7,10 +7,12 @@ import {
   chapterSteps, finishedChapter, lessonMove, lessonNext, startLesson, userColorOf, type LessonState, type LessonStep,
 } from '../teach/lesson';
 import type { ProfileData } from '../types';
-import { ARROW_COLORS, LAST_MOVE, boardDecorations } from './GameScreen';
+import { boardDecorations, lastMoveStyle, toBoardArrows } from './GameScreen';
 import { HistoryBar } from './HistoryBar';
 import { OpeningActions } from './OpeningActions';
 import { useTapToMove } from './useTapToMove';
+import { boardColors, squareColorOptions } from './theme/boardColors';
+import { useResolvedTheme } from './theme/theme';
 
 /** How long the board waits before each opponent move is played. */
 export const OPPONENT_PAUSE_MS = 600;
@@ -48,6 +50,8 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const [state, setState] = useState(() => startLesson(opening, profile.lessons?.[opening.id]?.done ?? []));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [viewPly, setViewPly] = useState<number | null>(null);
+  const mode = useResolvedTheme();
+  const colors = boardColors(mode);
   const profileRef = useRef(profile);
   profileRef.current = profile;
 
@@ -132,17 +136,17 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
     : canMove && state.feedback?.kind === 'shown'
       ? [{ from: steps[state.stepIndex].uci.slice(0, 2), to: steps[state.stepIndex].uci.slice(2, 4), color: 'green' }]
       : [];
-  const arrows: BoardArrow[] = shown.map((a) => ({ startSquare: a.from, endSquare: a.to, color: ARROW_COLORS[a.color] }));
+  const arrows: BoardArrow[] = toBoardArrows(shown, colors);
 
   const squareStyles: Record<string, CSSProperties> = {};
   const lastIndex = intro ? -1 : viewing ? viewPly : plies - 1;
   if (lastIndex >= 0) {
-    squareStyles[steps[lastIndex].uci.slice(0, 2)] = LAST_MOVE;
-    squareStyles[steps[lastIndex].uci.slice(2, 4)] = LAST_MOVE;
+    squareStyles[steps[lastIndex].uci.slice(0, 2)] = lastMoveStyle(colors);
+    squareStyles[steps[lastIndex].uci.slice(2, 4)] = lastMoveStyle(colors);
   }
   Object.assign(squareStyles, tap.selectionStyles);
   const deco = boardDecorations({
-    fen: boardFen, userColor: color, isUserTurn: false, viewing, watching: false, attackLines: false, rings: intro?.rings ?? [],
+    fen: boardFen, userColor: color, isUserTurn: false, viewing, watching: false, attackLines: false, rings: intro?.rings ?? [], mode,
   });
   for (const [sq, style] of Object.entries(deco.squareStyles)) squareStyles[sq] = { ...squareStyles[sq], ...style };
 
@@ -192,6 +196,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
             allowDrawingArrows: false,
             arrows,
             squareStyles,
+            ...squareColorOptions(colors),
             animationDurationInMs: 200,
             onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare !== null ? tryMove(sourceSquare, targetSquare) : false),
             onSquareClick: tap.onSquareClick,

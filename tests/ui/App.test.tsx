@@ -24,6 +24,22 @@ afterEach(async () => {
 const tabs = () => within(screen.getByRole('navigation', { name: 'Sections' })).getAllByRole('button');
 
 describe('App', () => {
+  it('applies the saved theme on load and a new choice from Settings', async () => {
+    const db = await openDb();
+    await db.saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark' });
+    try {
+      render(<App />);
+      await screen.findByRole('button', { name: 'White' });
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(localStorage.getItem('chess-coach-theme')).toBe('light');
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   it('the Openings tab shows between Play and My patterns', async () => {
     render(<App />);
     await screen.findByRole('button', { name: 'White' });

@@ -4,6 +4,7 @@ import type { Area, CoachLevel, Color, GameMode, GameResult, ProfileData, Theme 
 import type { Verdict } from '../coach/classify';
 import { MODEL_IDS, type ModelId } from '../coach/claude';
 import type { Selection } from '../openings/types';
+import type { Theme as ColorTheme } from '../ui/theme/theme';
 
 export interface Settings {
   apiKey: string;
@@ -14,6 +15,8 @@ export interface Settings {
   attackLines: boolean;
   /** The opening chosen per slot; absent = the defaults. Ids are normalised where used. */
   repertoire?: Selection;
+  /** Light, dark, or follow the phone; absent = 'system'. */
+  theme?: ColorTheme;
 }
 export const DEFAULT_SETTINGS: Settings = {
   apiKey: '', model: 'claude-sonnet-5-5', levelOverride: {}, clockMinutes: null, opponentRating: 600, attackLines: false,
@@ -79,6 +82,7 @@ const settingsSchema = z.object({
   opponentRating: z.number(),
   attackLines: z.boolean().optional(), // newer field; older backups lack it
   repertoire: selectionSchema.optional(),
+  theme: z.enum(['light', 'dark', 'system']).optional(),
 });
 const gameSchema = z.object({
   id: z.string(),

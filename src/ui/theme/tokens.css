@@ -1,0 +1,73 @@
+/*
+ * Design tokens. Light ("Daylight") on :root; dark ("Night") under data-theme="dark", which the
+ * pre-paint script in index.html and applyTheme() set on <html>. Colours start from the mock-ups;
+ * a few are nudged so every text/background pair meets WCAG AA (tests/ui/theme/contrast.test.ts).
+ */
+:root {
+  color-scheme: light;
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --text: #1f2a44;
+  --muted: #636f8c;        /* mock #6b7896: 4.1:1 on the page */
+  --line: #e3e9f3;
+  --primary: #2d68fb;      /* mock #2f6bff: white text 4.499:1 */
+  --primary-edge: #1f4fd0;
+  --on-primary: #ffffff;
+  --accent: #ffc233;
+  --good: #18b26b;
+  --chip-bg: #e8efff;
+  --chip-text: #2a5fe6;    /* mock #2f6bff: 3.9:1 on the chip */
+  --btn2: #ffffff;
+  --btn2-edge: #d5deee;
+  --danger: #d6303a;
+  --danger-edge: #a3212a;
+  --warn-bg: #fff4d6;
+  --warn-line: #e0a100;
+  --warn-text: #7a4a00;
+  --bad-bg: #ffecec;
+  --bad-line: #e5484d;
+  --bad-text: #b3202a;
+  --good-bg: #e3f7ec;
+  --good-text: #0d7a47;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101626;
+  --card: #1b2338;
+  --text: #eef2ff;
+  --muted: #9aa6c7;
+  --line: #2a3554;
+  --primary: #7657f2;      /* mock #8b6cff: white text 3.7:1 */
+  --primary-edge: #5b3fcc; /* mock #6547d8, darkened with the primary */
+  --on-primary: #ffffff;
+  --accent: #3ee6b0;
+  --good: #3ee6b0;
+  --chip-bg: #2a2f5a;
+  --chip-text: #b9a8ff;
+  --btn2: #232d49;
+  --btn2-edge: #141b2f;
+  --danger: #c93440;
+  --danger-edge: #8f1f29;
+  --warn-bg: #3a2c0c;
+  --warn-line: #e0a526;
+  --warn-text: #ffd88a;
+  --bad-bg: #3d1a22;
+  --bad-line: #ff6b6b;
+  --bad-text: #ffb3b3;
+  --good-bg: #12352d;
+  --good-text: #7ff0c8;
+}
+
+:root {
+  --radius-card: 20px;
+  --radius-btn: 16px;
+  --edge: 4px;
+  --font: "Nunito", system-ui, sans-serif;
+
+  /* Old names still used by screen styles; each goes when its last use is restyled. */
+  --border: var(--line);
+  --accent-text: var(--on-primary);
+  --warn-border: var(--warn-line);
+  --bad: var(--bad-text);
+}

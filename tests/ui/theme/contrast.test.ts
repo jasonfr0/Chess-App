@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import tokens from '../../../src/ui/theme/tokens.css?raw';
+
+/** The hex colour tokens of one theme block of tokens.css (aliases and non-colours are skipped). */
+function colours(mode: 'light' | 'dark'): Record<string, string> {
+  const selector = mode === 'light' ? /:root\s*\{([^}]*)\}/ : /:root\[data-theme="dark"\]\s*\{([^}]*)\}/;
+  const block = selector.exec(tokens)?.[1] ?? '';
+  const out: Record<string, string> = {};
+  for (const m of block.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2];
+  return out;
+}
+
+/** WCAG 2.x relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [16, 8, 0].map((s) => {
+    const c = ((n >> s) & 255) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** [foreground, background, minimum ratio] */
+const PAIRS: [string, string, number][] = [
+  ['--text', '--bg', 4.5], ['--text', '--card', 4.5],
+  ['--muted', '--bg', 4.5], ['--muted', '--card', 4.5],
+  ['--on-primary', '--primary', 4.5],
+  ['--chip-text', '--chip-bg', 4.5], ['--chip-text', '--card', 4.5],
+  ['--warn-text', '--warn-bg', 4.5], ['--bad-text', '--bad-bg', 4.5], ['--good-text', '--good-bg', 4.5],
+  ['--good-text', '--card', 4.5], ['--bad-text', '--card', 4.5],
+  ['--text', '--btn2', 4.5], ['--on-primary', '--danger', 4.5],
+  ['--primary', '--bg', 3],
+];
+
+describe('token contrast (WCAG AA)', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const c = colours(mode);
+    for (const [fg, bg, min] of PAIRS) {
+      it(`${mode}: ${fg} on ${bg} is at least ${min}:1`, () => {
+        expect(c[fg], `${fg} missing in ${mode}`).toMatch(/^#/);
+        expect(c[bg], `${bg} missing in ${mode}`).toMatch(/^#/);
+        expect(contrast(c[fg], c[bg])).toBeGreaterThanOrEqual(min);
+      });
+    }
+  }
+
+  it('the helper matches known WCAG values', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+    expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 2);
+  });
+});

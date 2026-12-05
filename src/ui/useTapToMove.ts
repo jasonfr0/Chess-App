@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react';
 import type { Color } from '../types';
+import { boardColors } from './theme/boardColors';
+import { useResolvedTheme } from './theme/theme';
 
-export const SELECTED: CSSProperties = { backgroundColor: 'rgba(255, 213, 0, 0.55)' };
 export const TARGET: CSSProperties = { backgroundImage: 'radial-gradient(circle, rgba(0,0,0,0.3) 22%, transparent 24%)' };
 
 export interface SquareClick { square: string; piece: { pieceType: string } | null }
@@ -15,6 +16,7 @@ export function useTapToMove(
   color: Color | null, canMove: boolean, targets: (from: string) => string[], move: (from: string, to: string) => void,
 ) {
   const [selected, setSelected] = useState<string | null>(null);
+  const selectedColor = boardColors(useResolvedTheme()).selected;
 
   const onSquareClick = ({ square, piece }: SquareClick) => {
     if (!color || !canMove) return;
@@ -30,7 +32,7 @@ export function useTapToMove(
   /** The selected square and its targets, while moving is allowed. */
   const selectionStyles: Record<string, CSSProperties> = {};
   if (selected && canMove) {
-    selectionStyles[selected] = SELECTED;
+    selectionStyles[selected] = { backgroundColor: selectedColor };
     for (const sq of targets(selected)) selectionStyles[sq] = TARGET;
   }
 

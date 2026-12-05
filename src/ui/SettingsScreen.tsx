@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ModelId } from '../coach/claude';
 import type { Db, Settings } from '../storage/db';
 import type { Area, CoachLevel, ProfileData } from '../types';
+import type { Theme } from './theme/theme';
 
 const MODELS: { id: ModelId; label: string; cost: string }[] = [
   { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', cost: '~$0.25–0.50/game' },
@@ -13,6 +14,9 @@ const AREAS: { area: Area; label: string }[] = [
 ];
 const LEVELS: CoachLevel[] = ['full', 'guided', 'light', 'solo'];
 const CLOCKS: (number | null)[] = [null, 10, 15, 30];
+const THEME_CHOICES: { theme: Theme; label: string }[] = [
+  { theme: 'light', label: 'Light' }, { theme: 'dark', label: 'Dark' }, { theme: 'system', label: 'Match my phone' },
+];
 
 /** One tiny plain-text request to check the key works. */
 async function testKey(apiKey: string, model: ModelId): Promise<string> {
@@ -148,6 +152,22 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
           />
           Show attack lines — moves made with this on count as helped
         </label>
+      </section>
+
+      <section className="card" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">Appearance</h2>
+        <p className="field-label" id="theme-label">Theme</p>
+        <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
+          {THEME_CHOICES.map(({ theme, label }) => (
+            <label key={theme}>
+              <input
+                type="radio" name="theme" value={theme} checked={(settings.theme ?? 'system') === theme}
+                onChange={() => update({ theme })}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
       </section>
 
       <section className="card">

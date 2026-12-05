@@ -19,8 +19,8 @@ export default defineConfig({
         scope: '/Chess-App/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: '#1d5fc4',
-        background_color: '#f4f4f1',
+        theme_color: '#2f6bff',
+        background_color: '#f4f7fb',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -28,7 +28,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,wasm,png,svg,webmanifest,woff2}'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
@@ -48,5 +48,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
+    // The theme tests read tokens.css as text (?raw); other CSS stays unprocessed.
+    css: { include: [/tokens\.css/] },
   },
 });

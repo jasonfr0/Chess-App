@@ -14,6 +14,7 @@ import { GameScreen } from './GameScreen';
 import { OpeningsScreen } from './OpeningsScreen';
 import { PatternsScreen } from './PatternsScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { applyTheme, watchSystemTheme } from './theme/theme';
 import type { Phase } from './useGame';
 
 type Tab = 'play' | 'openings' | 'patterns' | 'settings';
@@ -98,6 +99,10 @@ export function App() {
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     return () => { cancelled = true; };
   }, []);
+
+  // The theme follows the setting (and, for 'system', the phone) once settings load and whenever they change.
+  useEffect(() => { if (settings) applyTheme(settings.theme); }, [settings?.theme, !!settings]);
+  useEffect(() => watchSystemTheme(() => settingsRef.current?.theme), []);
 
   // With no game on the board, the setup screen reads the chosen openings: activate the setting
   // whenever it changes. A game (in progress or just finished) keeps its own; New game comes back here.

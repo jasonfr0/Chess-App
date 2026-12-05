@@ -280,4 +280,28 @@ describe('db', () => {
     await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, games: [], profile: defaultProfile() }));
     expect((await db.getProfile()).lessons).toBeUndefined();
   });
+
+  it('settings without a theme load', async () => {
+    expect(DEFAULT_SETTINGS.theme).toBeUndefined();
+    const db = await openDb(fresh());
+    const oldSettings = { model: 'claude-sonnet-5-5', levelOverride: {}, clockMinutes: null, opponentRating: 600, attackLines: false };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings: oldSettings, games: [] }));
+    expect((await db.getSettings()).theme).toBeUndefined();
+  });
+
+  it('round-trips Settings.theme', async () => {
+    const a = await openDb(fresh());
+    await a.saveSettings({ ...DEFAULT_SETTINGS, theme: 'dark' });
+    expect((await a.getSettings()).theme).toBe('dark');
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getSettings()).theme).toBe('dark');
+  });
+
+  it("rejects theme: 'blue' on import", async () => {
+    const db = await openDb(fresh());
+    const settings = { ...DEFAULT_SETTINGS, apiKey: undefined, theme: 'blue' };
+    await expect(db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings, games: [] })))
+      .rejects.toBeInstanceOf(ImportError);
+  });
 });

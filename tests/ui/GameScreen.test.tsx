@@ -18,6 +18,8 @@ import { openDb, DEFAULT_SETTINGS, defaultProfile, type Db, type Settings } from
 import type { ProfileData } from '../../src/types';
 import { DEFAULT_SELECTION } from '../../src/openings/registry';
 import { activateSelection } from '../../src/openings/repertoire';
+import { boardColors } from '../../src/ui/theme/boardColors';
+import { applyTheme } from '../../src/ui/theme/theme';
 
 const board = vi.hoisted(() => ({ options: null as ChessboardOptions | null }));
 vi.mock('react-chessboard', () => ({
@@ -140,7 +142,9 @@ const strongerMessage = (v: Verdict): CoachMessage => ({
   explanation: { whatHappened: 'After e4, their best answer is e5.', better: 'd4 is better.' },
 });
 
-const ARROW_NAMES: Record<string, string> = { '#1f9d55': 'green', '#d9302c': 'red', '#2f6fd6': 'blue' };
+/** The light theme's arrow hues (jsdom has no data-theme, so the board draws in light) back to their names. */
+const LIGHT = boardColors('light');
+const ARROW_NAMES: Record<string, string> = Object.fromEntries(Object.entries(LIGHT.arrows).map(([name, hex]) => [hex, name]));
 const arrowColors = () => (board.options?.arrows ?? []).map((a) => ARROW_NAMES[a.color] ?? a.color);
 
 /** The board's marked squares as "square:kind" (data-squares). */
@@ -704,7 +708,7 @@ describe('GameScreen mistake flow', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(fen()).toBe(WATCH[0].fen);
       expect(board.options!.allowDragging).toBe(false);
-      expect(board.options!.arrows).toEqual([{ startSquare: 'h7', endSquare: 'h6', color: '#d9302c' }]);
+      expect(board.options!.arrows).toEqual([{ startSquare: 'h7', endSquare: 'h6', color: LIGHT.arrows.red }]);
       fireEvent.click(screen.getByRole('button', { name: 'Next move in line' }));
       expect(fen()).toBe(WATCH[1].fen);
       expect(board.options!.arrows).toHaveLength(1);
@@ -910,7 +914,7 @@ describe('GameScreen history', () => {
 });
 
 describe('boardDecorations', () => {
-  const base = { userColor: 'w' as const, isUserTurn: true, viewing: false, watching: false, attackLines: false, rings: [] as string[] };
+  const base = { userColor: 'w' as const, isUserTurn: true, viewing: false, watching: false, attackLines: false, rings: [] as string[], mode: 'light' as 'light' | 'dark' };
   const kinds = (fen: string, o: Partial<typeof base> = {}) => {
     const d = boardDecorations({ ...base, ...o, fen });
     return { marks: d.marks, arrows: d.arrows, styles: d.squareStyles };
@@ -923,7 +927,8 @@ describe('boardDecorations', () => {
     expect(kinds(blackInCheck, { isUserTurn: false }).marks).toEqual(['a8:check']);
     expect(kinds(blackInCheck, { viewing: true }).marks).toEqual(['a8:check']);
     expect(kinds(blackInCheck, { watching: true }).marks).toEqual(['a8:check']);
-    expect(kinds(whiteInCheck).styles.a1?.backgroundColor).toMatch(/rgba\(217, ?48, ?44/);
+    expect(kinds(whiteInCheck).styles.a1?.backgroundColor).toBe(LIGHT.check);
+    expect(kinds(whiteInCheck, { mode: 'dark' }).styles.a1?.backgroundColor).toBe(boardColors('dark').check);
     expect(kinds(START).marks).toEqual([]);
   });
 
@@ -937,7 +942,7 @@ describe('boardDecorations', () => {
   it('draws attack lines in red only on the user\'s live turn', () => {
     const fenE4D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     const on = kinds(fenE4D5, { attackLines: true });
-    expect(on.arrows).toEqual([{ startSquare: 'd5', endSquare: 'e4', color: '#d9302c' }]);
+    expect(on.arrows).toEqual([{ startSquare: 'd5', endSquare: 'e4', color: LIGHT.arrows.red }]);
     // Only arrows to the user's attacked pieces: no tint on attacked squares.
     expect(on.marks.some((m) => m.endsWith(':attacked'))).toBe(false);
     expect(on.styles.c4).toBeUndefined();
@@ -951,6 +956,20 @@ describe('boardDecorations', () => {
 });
 
 describe('GameScreen board decorations', () => {
+  it('paints the squares in the active theme and follows a theme change', async () => {
+    try {
+      applyTheme('light');
+      await setup();
+      await screen.findByRole('button', { name: 'White' });
+      expect(board.options!.darkSquareStyle).toMatchObject({ backgroundColor: LIGHT.dark });
+      act(() => applyTheme('dark'));
+      expect(board.options!.darkSquareStyle).toMatchObject({ backgroundColor: boardColors('dark').dark });
+      expect(board.options!.lightSquareStyle).toMatchObject({ backgroundColor: boardColors('dark').light });
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   it('marks the checked king on the user\'s turn and on the opponent\'s', async () => {
     await setup('k7/8/8/8/8/8/8/K6r w - - 0 1');
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));

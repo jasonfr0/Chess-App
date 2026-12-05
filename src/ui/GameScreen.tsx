@@ -15,6 +15,8 @@ import { PromotionPicker } from './PromotionPicker';
 import { RecapCard } from './RecapCard';
 import { levelAt, useGame, type GameDeps, type Phase } from './useGame';
 import { TARGET, useTapToMove } from './useTapToMove';
+import { boardColors, squareColorOptions, type BoardColors } from './theme/boardColors';
+import { useResolvedTheme, type ThemeMode } from './theme/theme';
 
 interface Props extends GameDeps {
   /** No key, or Claude's last attempt failed. */
@@ -26,11 +28,11 @@ interface Props extends GameDeps {
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-export const ARROW_COLORS: Record<Arrow['color'], string> = { green: '#1f9d55', red: '#d9302c', blue: '#2f6fd6' };
-export const LAST_MOVE: CSSProperties = { backgroundColor: 'rgba(255, 213, 0, 0.3)' };
-const CHECK: CSSProperties = { backgroundColor: 'rgba(217, 48, 44, 0.75)' };
-const RING: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(242, 194, 0, 0.95)' };
-/** Low opacity so pieces stay readable; an image layer so it sits over the last-move colour. */
+/** The last move's two squares, tinted. */
+export const lastMoveStyle = (c: BoardColors): CSSProperties => ({ backgroundColor: c.lastMove });
+/** The board arrows for coach arrows, in this theme's hues. */
+export const toBoardArrows = (arrows: Arrow[], c: BoardColors): BoardArrow[] =>
+  arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: c.arrows[a.color] }));
 
 export type SquareMark = 'check' | 'ring';
 
@@ -47,9 +49,10 @@ function layer(a: CSSProperties | undefined, b: CSSProperties): CSSProperties {
  */
 export function boardDecorations(input: {
   fen: string; userColor: Color; isUserTurn: boolean; viewing: boolean; watching: boolean;
-  attackLines: boolean; rings: string[];
+  attackLines: boolean; rings: string[]; mode?: ThemeMode;
 }): { squareStyles: Record<string, CSSProperties>; arrows: BoardArrow[]; marks: string[] } {
   const { fen, userColor, isUserTurn, viewing, watching, attackLines, rings } = input;
+  const c = boardColors(input.mode ?? 'light');
   const squareStyles: Record<string, CSSProperties> = {};
   const marks: string[] = [];
   const arrows: BoardArrow[] = [];
@@ -60,12 +63,12 @@ export function boardDecorations(input: {
   let chess: Chess | null = null;
   try { chess = new Chess(fen); } catch { /* not a position: nothing to mark */ }
   if (!chess) return { squareStyles, arrows, marks };
-  if (chess.isCheck()) for (const sq of chess.findPiece({ type: 'k', color: chess.turn() })) mark(sq, 'check', CHECK);
+  if (chess.isCheck()) for (const sq of chess.findPiece({ type: 'k', color: chess.turn() })) mark(sq, 'check', { backgroundColor: c.check });
   const live = !viewing && !watching;
-  if (live) for (const sq of new Set(rings)) mark(sq, 'ring', RING);
+  if (live) for (const sq of new Set(rings)) mark(sq, 'ring', { boxShadow: `inset 0 0 0 4px ${c.ring}` });
   if (live && attackLines && isUserTurn) {
     const attacks = attackMap(fen, userColor === 'w' ? 'b' : 'w');
-    for (const l of attacks.lines) arrows.push({ startSquare: l.from, endSquare: l.to, color: ARROW_COLORS.red });
+    for (const l of attacks.lines) arrows.push({ startSquare: l.from, endSquare: l.to, color: c.arrows.red });
   }
   return { squareStyles, arrows, marks };
 }
@@ -109,12 +112,11 @@ export const practiceLabel = (openingName: string) => `Teaching game · ${openin
 export const TEACH_NOTE = "The coach shows you good moves before you play. These games don't count toward your level.";
 const GAME_TYPES: { mode: GameMode; label: string }[] = [{ mode: 'play', label: 'Play' }, { mode: 'teach', label: 'Play to learn' }];
 
-const toBoard = (arrows: Arrow[]): BoardArrow[] =>
-  arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: ARROW_COLORS[a.color] }));
-
 export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Props) {
   const [view, actions] = useGame(deps);
   const [gameType, setGameType] = useState<GameMode>('play');
+  const mode = useResolvedTheme();
+  const colors = boardColors(mode);
   const { game, phase, watching, viewPly } = view;
   const teaching = view.mode === 'teach';
   const practiceOpening = view.practice ? openingById(view.practice) : undefined;
@@ -163,19 +165,19 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
   const deco = boardDecorations({
     fen: boardFen ?? START_FEN, userColor: game?.userColor ?? 'w', isUserTurn,
     viewing, watching: !!watchPly,
-    attackLines: deps.settings.attackLines, rings: [...nudgeRings, ...view.hintHighlight],
+    attackLines: deps.settings.attackLines, rings: [...nudgeRings, ...view.hintHighlight], mode,
   });
   // Attack lines on the board during this decision: a move from this position counts as made with them.
   const linesDisplayed = live && isUserTurn && deps.settings.attackLines && !!fen;
   useEffect(() => { if (linesDisplayed && fen) actions.linesShown(fen); }, [linesDisplayed, fen]);
-  const arrows = [...toBoard(shownArrows), ...deco.arrows];
+  const arrows = [...toBoardArrows(shownArrows, colors), ...deco.arrows];
   const arrowNames = [...shownArrows.map((a) => a.color), ...deco.arrows.map(() => 'red')];
 
   const squareStyles: Record<string, CSSProperties> = {};
   const last = watchPly ?? (viewing ? history[viewPly] : history.at(-1)); // none at the start
   if (last) {
-    squareStyles[last.uci.slice(0, 2)] = LAST_MOVE;
-    squareStyles[last.uci.slice(2, 4)] = LAST_MOVE;
+    squareStyles[last.uci.slice(0, 2)] = lastMoveStyle(colors);
+    squareStyles[last.uci.slice(2, 4)] = lastMoveStyle(colors);
   }
   Object.assign(squareStyles, tap.selectionStyles);
   // Selection targets stay on top of the attack tint; the check colour wins over the last-move colour.
@@ -215,6 +217,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
             allowDrawingArrows: false,
             arrows,
             squareStyles,
+            ...squareColorOptions(colors),
             animationDurationInMs: 200,
             onPieceDrop: ({ sourceSquare, targetSquare }) =>
               targetSquare !== null && canMove ? tryMove(sourceSquare, targetSquare) : false,
