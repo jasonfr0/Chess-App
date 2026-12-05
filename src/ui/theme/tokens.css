@@ -14,7 +14,9 @@
   --primary-edge: #1f4fd0;
   --on-primary: #ffffff;
   --accent: #ffc233;
+  --on-accent: #1f2a44;
   --good: #18b26b;
+  --progress: #12925a;     /* --good darkened: 3:1 against the --line track */
   --chip-bg: #e8efff;
   --chip-text: #2a5fe6;    /* mock #2f6bff: 3.9:1 on the chip */
   --btn2: #ffffff;
@@ -42,7 +44,9 @@
   --primary-edge: #5b3fcc; /* mock #6547d8, darkened with the primary */
   --on-primary: #ffffff;
   --accent: #3ee6b0;
+  --on-accent: #101626;
   --good: #3ee6b0;
+  --progress: #3ee6b0;
   --chip-bg: #2a2f5a;
   --chip-text: #b9a8ff;
   --btn2: #232d49;

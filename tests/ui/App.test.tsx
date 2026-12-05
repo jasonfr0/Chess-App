@@ -40,13 +40,21 @@ describe('App', () => {
     }
   });
 
-  it('the Openings tab shows between Play and My patterns', async () => {
+  it('the Openings tab shows between Play and Patterns', async () => {
     render(<App />);
     await screen.findByRole('button', { name: 'White' });
-    expect(tabs().map((b) => b.textContent)).toEqual(['Play', 'Openings', 'My patterns', 'Settings']);
+    expect(tabs().map((b) => b.textContent)).toEqual(['Play', 'Openings', 'Patterns', 'Settings']);
     fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Openings' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('the Patterns page still has its own heading', async () => {
+    render(<App />);
+    await screen.findByRole('button', { name: 'White' });
+    fireEvent.click(screen.getByRole('button', { name: 'Patterns' }));
+    expect(screen.getByRole('button', { name: 'Patterns' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 2, name: 'My patterns' })).toBeInTheDocument();
   });
 
   it('a settings repertoire with an unknown id still renders the page', async () => {
@@ -89,14 +97,14 @@ describe('App', () => {
     // Move on one intro card, so the lesson has state of its own to keep.
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByRole('heading', { level: 2, name: italian.intro[1].title })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'My patterns' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Patterns' }));
     expect(screen.queryByRole('heading', { level: 2, name: italian.intro[1].title })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
     expect(screen.getByRole('heading', { level: 2, name: italian.intro[1].title })).toBeInTheDocument();
     // ← Openings still closes it.
     fireEvent.click(screen.getByRole('button', { name: '← Openings' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Openings' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'My patterns' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Patterns' }));
     fireEvent.click(screen.getByRole('button', { name: 'Openings' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Openings' })).toBeInTheDocument();
   });

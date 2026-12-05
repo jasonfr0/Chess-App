@@ -15,12 +15,14 @@ import { OpeningsScreen } from './OpeningsScreen';
 import { PatternsScreen } from './PatternsScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { applyTheme, watchSystemTheme } from './theme/theme';
+import { BottomNav } from './components/BottomNav';
+import { Icon, type IconName } from './components/Icon';
 import type { Phase } from './useGame';
 
 type Tab = 'play' | 'openings' | 'patterns' | 'settings';
-const TABS: { tab: Tab; label: string }[] = [
-  { tab: 'play', label: 'Play' }, { tab: 'openings', label: 'Openings' },
-  { tab: 'patterns', label: 'My patterns' }, { tab: 'settings', label: 'Settings' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'play', label: 'Play', icon: 'play' }, { id: 'openings', label: 'Openings', icon: 'book' },
+  { id: 'patterns', label: 'Patterns', icon: 'chart' }, { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
 /** Phases in which a saved game is unfinished (loading: a saved game may be resuming). */
@@ -138,16 +140,10 @@ export function App() {
 
   return (
     <main className="app">
-      <nav className="tabs" aria-label="Sections">
-        {TABS.map((t) => (
-          <button
-            key={t.tab} type="button" aria-current={tab === t.tab ? 'page' : undefined}
-            className={tab === t.tab ? 'active' : ''} onClick={() => setTab(t.tab)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <header className="app-header">
+        <span className="app-mark"><Icon name="knight" size={26} /></span>
+        <span className="app-title">Chess Coach</span>
+      </header>
       {/* The game stays mounted so its loop and clock survive tab switches. */}
       <div hidden={tab !== 'play'}>
         {resetNotice && (
@@ -178,6 +174,7 @@ export function App() {
           onImported={() => window.location.reload()}
         />
       )}
+      <BottomNav items={TABS} current={tab} onSelect={setTab} />
     </main>
   );
 }

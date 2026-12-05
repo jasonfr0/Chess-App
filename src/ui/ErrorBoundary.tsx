@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     const { error } = this.state;
     if (!error) return this.props.children;
     return (
-      <div className="app-error" role="alert">
+      <div className="app-error card" role="alert">
         <h2>Something went wrong</h2>
         <p>The app hit an error and stopped. Your saved games are safe.</p>
         <pre>{error.message}</pre>
