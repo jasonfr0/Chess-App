@@ -31,6 +31,7 @@ They show the teaching screen only; this document extends the same language to e
 - Any change to wording, coaching behaviour, game logic, lesson content or features.
 - New piece artwork (the standard pieces stay).
 - Sounds or haptics.
+- Any new feature other than the evaluation bar described below.
 - A mascot, streaks, points, leagues or other game mechanics.
 - Tablet or desktop layouts beyond "does not break".
 
@@ -165,6 +166,35 @@ Every screen keeps its content and controls; what changes is listed.
   plus those completed in the current chapter, out of all user moves in all chapters. Intro cards
   do not count. A resumed lesson starts pre-filled.
 - **Bundle budget.** Measured gzipped, on the app's own script chunk (not the vendor chunk).
+
+## Evaluation bar (added at the user's request)
+
+A new optional feature built with the redesign, because it lives on the game screen.
+
+- **Setting.** `Settings.evalBar?: boolean`, off by default, labelled "Evaluation bar", next to
+  attack lines in Settings.
+- **Where and what.** A slim bar along the top edge of the board in the new style. The user's side
+  fills from the left; it slides as the evaluation changes (animated, off under reduced motion).
+  Next to it a plain label in the user's terms, never a bare number: "Even", "You're a little
+  ahead", "You're ahead", "You're winning", and the same four for "They're…"; with a forced mate,
+  "You can force checkmate in 3" / "They can force checkmate in 3". *(builder's call on the exact
+  thresholds; suggested: under 0.6 pawns even, to 2 a little ahead, to 6 ahead, beyond winning.)*
+- **Source.** The evaluation the coach's engine already computes for each position; no extra
+  engine search and no added waiting. While a position is still being analysed the bar keeps its
+  last value, dimmed. If the engine gives nothing, the bar shows no value rather than a guess.
+- **Where it shows.** Play games, Play to learn and practice games, including when stepping back
+  through the move history (the value for the viewed position when it is known). Not in lessons.
+- **Counts as help in Play mode (the user's decision).** Exactly like attack lines: a Play-mode
+  move made from a position where the bar was displayed is recorded as helped, even if the bar
+  was switched off again before moving; the game saves how many moves were made with it; and at
+  game end the coach suggests turning it off under the same rule that already suggests turning
+  attack lines off (three recent finished games played mostly with it on and without big
+  threat-type mistakes). Teaching games are unaffected.
+- **Truth.** The bar and label state only what the engine reported. Mate labels appear only for an
+  engine-reported forced mate.
+- **Tests.** Label thresholds and mate wording; the bar is absent when the setting is off and in
+  lessons; a Play move with the bar on is recorded as helped and one with it off is not; teaching
+  games are untouched; the turn-it-off suggestion; old settings and games load.
 
 ## Theme setting
 
