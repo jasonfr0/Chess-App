@@ -64,8 +64,11 @@ export function PatternsScreen({ profile }: Props) {
         </section>
       )}
       {themes.map(([theme, stat]) => (
-        <section className="card" key={theme}>
-          <h2>{THEME_LESSONS[theme].title} <span className="count">{countText(stat)}</span></h2>
+        <section className="card pattern" key={theme}>
+          <div className="pattern-head">
+            <h2>{THEME_LESSONS[theme].title}</h2>
+            <span className="chip">{countText(stat)}</span>
+          </div>
           <p>{THEME_LESSONS[theme].habit}</p>
           {stat.examples.length > 0 && examples(stat.examples)}
           {(stat.teachExamples ?? []).length > 0 && (

@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type Arrow as BoardArrow } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import type { Arrow } from '../coach/coach';
 import type { Opening } from '../openings/types';
 import {
-  chapterSteps, finishedChapter, lessonMove, lessonNext, startLesson, userColorOf, type LessonState, type LessonStep,
+  chapterSteps, finishedChapter, lessonMove, lessonNext, lessonProgress, startLesson, userColorOf, type LessonState, type LessonStep,
 } from '../teach/lesson';
 import type { ProfileData } from '../types';
+import { CoachBubble } from './components/CoachBubble';
+import { ProgressBar } from './components/ProgressBar';
 import { boardDecorations, lastMoveStyle, toBoardArrows } from './GameScreen';
 import { HistoryBar } from './HistoryBar';
 import { OpeningActions } from './OpeningActions';
@@ -60,6 +62,9 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const chapter = opening.chapters[state.chapterIndex];
   const intro = state.phase === 'intro' ? opening.intro[state.introIndex] : undefined;
   const lastChapter = state.chapterIndex === opening.chapters.length - 1;
+  const lessonsDone = profile.lessons?.[opening.id]?.done;
+  const finished = useMemo(() => (lessonsDone ?? []).filter((id) => opening.chapters.some((c) => c.id === id)), [lessonsDone, opening]);
+  const progress = useMemo(() => lessonProgress(opening, state, finished), [opening, state, finished]);
 
   const saveFinished = (chapterId: string) => {
     const p = profileRef.current;
@@ -180,11 +185,30 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   };
   const lines = coachLines();
   const paragraphs = (ls: Line[]) => ls.map((line, i) => <p key={i} className={line.className}>{line.text}</p>);
+  // The coach's words (their moves, the prompt, the summary) in a bubble; the tick and feedback as tinted panels.
+  const said = (ls: Line[]) => {
+    const out: ReactNode[] = [];
+    let words: Line[] = [];
+    const flush = () => {
+      if (words.length > 0) out.push(<CoachBubble key={out.length}>{paragraphs(words)}</CoachBubble>);
+      words = [];
+    };
+    for (const line of ls) {
+      if (line.className === 'right' || line.className?.startsWith('feedback')) {
+        flush();
+        out.push(<p key={out.length} className={line.className}>{line.text}</p>);
+      } else words.push(line);
+    }
+    flush();
+    return out;
+  };
+  const ended = state.phase === 'chapter_end' || state.phase === 'done';
 
   return (
     <div className="lesson">
       <button type="button" className="link back" onClick={onBack}>← Openings</button>
       <h1>{opening.name} · Lesson {state.chapterIndex + 1} of {opening.chapters.length}: {chapter.title}</h1>
+      <ProgressBar value={progress.completed} max={progress.total} label="Lesson progress" />
 
       <div className="board" data-testid="lesson-board" data-fen={boardFen} data-arrows={shown.map((a) => a.color).join(',')}>
         <Chessboard
@@ -212,13 +236,13 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
       )}
 
       {intro ? (
-        <section className="card" aria-labelledby="intro-title">
+        <section className="card intro-card" aria-labelledby="intro-title">
           <h2 id="intro-title">{intro.title}</h2>
           <p>{intro.text}</p>
           <div className="actions"><button type="button" className="primary" onClick={next}>Next</button></div>
         </section>
       ) : (
-        <section className="card coach-text" aria-label="Coach">
+        <section className={ended ? 'card coach-text lesson-end' : 'card coach-text'} aria-label="Coach">
           <h2>Coach</h2>
           <div role="status">
             {lastStep && (
@@ -228,7 +252,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
               </div>
             )}
             {lastStep && state.phase === 'move' && lines.length > 0 && <h3 className="section-title">Now</h3>}
-            {paragraphs(lines)}
+            {said(lines)}
           </div>
           {!playing && state.phase === 'chapter_end' && (
             <div className="actions">

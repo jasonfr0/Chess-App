@@ -67,3 +67,24 @@ describe('SettingsScreen attack lines', () => {
     expect(onSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, attackLines: true });
   });
 });
+
+describe('SettingsScreen groups', () => {
+  it('the four group headings are present and every existing control is still found by its label', () => {
+    render(<SettingsScreen db={{} as Db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={() => {}} onImported={() => {}} />);
+    const group = (name: string) => screen.getByRole('region', { name });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Coach', 'Game', 'Appearance', 'Data']);
+    const coach = group('Coach');
+    within(coach).getByLabelText('API key');
+    within(coach).getByRole('button', { name: 'Test key' });
+    within(coach).getByLabelText('Model');
+    for (const area of ['Opening', 'Middlegame', 'Endgame']) within(coach).getByRole('combobox', { name: area });
+    const game = group('Game');
+    within(game).getByRole('combobox', { name: 'Minutes per side' });
+    within(game).getByText(`Takes effect from your next game. Opponent strength: ${DEFAULT_SETTINGS.opponentRating}.`);
+    within(game).getByRole('checkbox', { name: 'Show attack lines — moves made with this on count as helped' });
+    within(group('Appearance')).getByRole('radiogroup', { name: 'Theme' });
+    const data = group('Data');
+    within(data).getByRole('button', { name: 'Export backup' });
+    within(data).getByText('Import backup');
+  });
+});

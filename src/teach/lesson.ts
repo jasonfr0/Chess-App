@@ -167,6 +167,25 @@ export function lessonNext(opening: Opening, s: LessonState): LessonState {
   }
 }
 
+/**
+ * User moves completed so far and in total across all chapters: finished chapters (by id in `done`)
+ * count fully, plus those before the current step in the current chapter. The chapter just ended
+ * (chapter_end) counts fully before it is saved; a finished lesson is complete. Intro cards count nothing.
+ */
+export function lessonProgress(opening: Opening, state: LessonState, done: string[]): { completed: number; total: number } {
+  let completed = 0;
+  let total = 0;
+  opening.chapters.forEach((chapter, i) => {
+    const steps = chapterSteps(opening, i);
+    const users = steps.filter((st) => st.by === 'user').length;
+    total += users;
+    const current = i === state.chapterIndex && state.phase !== 'intro';
+    if (state.phase === 'done' || done.includes(chapter.id) || (current && state.phase === 'chapter_end')) completed += users;
+    else if (current && state.phase === 'move') completed += steps.slice(0, state.stepIndex).filter((st) => st.by === 'user').length;
+  });
+  return { completed, total };
+}
+
 /** The chapter id to mark finished given the state (the chapter just ended), else null. */
 export function finishedChapter(opening: Opening, s: LessonState): string | null {
   return s.phase === 'chapter_end' ? opening.chapters[s.chapterIndex]?.id ?? null : null;

@@ -159,8 +159,8 @@ div.coach-head { display: flex; align-items: center; }
 .questions h4 { font-size: 15px; margin: 0 0 2px; }
 .questions ul { margin: 2px 0 0; padding-left: 20px; }
 .questions li { margin: 3px 0; }
-.nudge {
-  margin: 8px 0 0 !important; padding: 8px 12px; color: var(--warn-text);
+.card p.nudge {
+  margin: 8px 0 0; padding: 8px 12px; color: var(--warn-text);
   background: var(--warn-bg); border: 2px solid var(--warn-line); border-radius: 12px;
 }
 .now > button:not(.link) { margin-top: 6px; }
@@ -179,9 +179,11 @@ div.coach-head { display: flex; align-items: center; }
 .hint-buttons { display: flex; gap: 6px; margin-top: 6px; }
 .hint-buttons button { flex: 1; padding-left: 8px; padding-right: 8px; }
 
-.teach-panel .options { margin: 4px 0 0; padding-left: 22px; }
+.teach-panel .options { margin: 4px 0 0; padding-left: 1.1em; }
 .teach-panel .options li::marker { font-weight: 800; color: var(--muted); }
-.teach-panel .options .option-tile { margin: 0 0 10px; }
+.teach-panel .options .option-tile { margin: 0 0 10px; gap: 8px; padding: 8px 8px 8px 10px; }
+.teach-panel .options .tile-move { min-width: 44px; padding: 7px 6px; }
+.teach-panel .coach-body { padding: 0 12px 14px; }
 
 /* Mistake card: a blunder in the red family, a mistake in amber. */
 .mistake { border-width: 2px; border-bottom-width: 6px; }
@@ -205,14 +207,14 @@ div.coach-head { display: flex; align-items: center; }
 .recap-lines { list-style: none; padding: 0; margin: 8px 0; }
 .recap-lines li { padding: 10px 0; border-top: 2px solid var(--line); }
 .recap-lines li:first-child { border-top: none; padding-top: 4px; }
-.level-note {
-  margin: 8px 0 !important; padding: 8px 12px; border-radius: 12px; font-weight: 700;
+.card p.level-note {
+  margin: 8px 0; padding: 8px 12px; border-radius: 12px; font-weight: 700;
   background: var(--good-bg); color: var(--good-text);
 }
 .clock-suggestion, .lines-suggestion {
   padding: 10px 12px; border-radius: 12px; background: var(--chip-bg); color: var(--text);
 }
-.clock-suggestion { margin: 8px 0 !important; }
+.card p.clock-suggestion { margin: 8px 0; }
 .clock-suggestion button, .lines-suggestion button { display: flex; width: 100%; margin-top: 8px; }
 
 .moves { font-size: 14px; color: var(--muted); margin: 10px 0 6px; overflow-wrap: anywhere; line-height: 2; }
@@ -256,29 +258,56 @@ button.resign { color: var(--bad-text); }
 /* Openings page and lessons */
 .openings h1, .lesson h1 { font-size: 20px; margin: 4px 0 6px; overflow-wrap: anywhere; }
 .lesson h1 { font-size: 17px; }
+.opening-group h2 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 4px 0; }
 .opening-list { list-style: none; padding: 0; margin: 0; }
-.opening-row { padding: 10px 0; border-top: 2px solid var(--border); }
-.opening-row:first-child { border-top: none; padding-top: 0; }
-.opening-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.opening-name { font-weight: 700; flex: 1 1 auto; }
-.choice { color: var(--good-text); font-weight: 700; font-size: 14px; }
-.progress { color: var(--muted); font-size: 14px; }
-.opening-row .actions { margin-top: 6px; }
-.confirm { margin-top: 8px; padding: 8px 10px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; }
-.confirm .actions { margin-top: 6px; }
+.opening-row.card { margin: 10px 0; }
+.opening-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.opening-name { font-size: 17px; font-weight: 800; flex: 1 1 auto; overflow-wrap: anywhere; }
+.opening-progress { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.progress-text { color: var(--muted); font-size: 13px; font-weight: 700; }
+.opening-row .actions { margin-top: 10px; }
+/* An inline confirmation: a small tinted panel inside the card. */
+.confirm {
+  margin-top: 6px; padding: 10px 12px; border-radius: 14px;
+  background: var(--chip-bg); border: 2px solid var(--line);
+}
+.card .confirm p { margin: 0; font-weight: 700; }
+.confirm .actions { margin-top: 8px; }
 .lesson .back { margin: 2px 0 0; }
+.lesson .progress-bar { margin: 0 0 12px; }
 .lesson .card h2 { font-size: 16px; }
-.coach-text .prompt { font-weight: 600; }
-.coach-text .right { color: var(--good-text); font-weight: 800; }
-.coach-text .feedback { padding: 6px 10px; border-radius: 6px; background: var(--warn-bg); border-left: 4px solid var(--warn-border); }
-.coach-text .feedback.shown { border-left-color: var(--good); }
+.intro-card h2 { font-size: 18px; }
+.intro-card p { font-size: 15px; }
+.coach-text .coach-bubble { margin: 6px 0; }
+.coach-text .section-title { margin: 10px 0 6px; }
+.coach-text .last-move .section-title { margin-top: 0; }
+.coach-text .prompt { font-weight: 800; }
+.card.coach-text p.right {
+  display: inline-block; margin: 2px 0 6px; padding: 4px 12px; border-radius: 12px; font-weight: 800;
+  background: var(--good-bg); color: var(--good-text);
+}
+.card.coach-text p.feedback {
+  margin: 8px 0 0; padding: 8px 12px; border-radius: 12px;
+  background: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-line);
+}
+/* Chapter end and lesson end: the coach card turns green-edged. */
+.card.lesson-end { border-color: var(--good); border-bottom-width: 6px; }
 .viewing-note { text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; }
 
-/* Other screens */
+/* Patterns */
+.pattern-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 6px; }
+.pattern-head h2 { margin: 0; }
+.pattern-head .chip { font-size: 13px; padding: 4px 12px; }
+.examples { list-style: none; padding: 0; margin: 8px 0 0; }
+.examples li { border-top: 2px solid var(--line); }
+.examples li:first-child { border-top: none; }
+.examples button.link { min-height: 44px; width: 100%; justify-content: flex-start; }
+
+/* Settings */
+.settings-group h2 { font-size: 20px; }
+.settings-group h3 { margin-top: 16px; }
 .row { display: flex; flex-direction: column; }
-.count { color: var(--muted); font-weight: 500; }
-.examples { list-style: none; padding: 0; margin: 6px 0 0; }
-.check-row { display: flex; gap: 8px; align-items: flex-start; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; cursor: pointer; }
 .check-row input { flex: 0 0 auto; margin-top: 2px; }
 .field-label { font-weight: 700; margin: 0 0 6px; }
 /* A row of choices drawn as one rounded switch (the radios stay for keyboard and screen readers). */

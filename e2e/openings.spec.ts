@@ -77,7 +77,7 @@ test('runs a lesson chapter and plays it', async ({ page }) => {
 
   await page.reload();
   await openOpenings(page);
-  await expect(italianRow(page).getByText('Lesson 1/4')).toBeVisible();
+  await expect(italianRow(page).getByText('1 of 4 chapters')).toBeVisible();
 });
 
 test('a practice game stays in the opening', async ({ page }) => {

@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { openingById } from '../../src/openings/registry';
 import type { Opening } from '../../src/openings/types';
 import {
-  WRONG, chapterSteps, finishedChapter, lessonMove, lessonNext, startLesson, userColorOf, type LessonState,
+  WRONG, chapterSteps, finishedChapter, lessonMove, lessonNext, lessonProgress, startLesson, userColorOf, type LessonState,
 } from '../../src/teach/lesson';
 
 const START = new Chess().fen();
@@ -238,5 +238,57 @@ describe('lesson', () => {
     s = lessonMove(black, s, 'b8c6');
     expect(s).toMatchObject({ phase: 'chapter_end', last: 3 });
     expect(lessonNext(black, s).phase).toBe('done');
+  });
+});
+
+describe('lessonProgress', () => {
+  const userSteps = (o: Opening, c: number) => chapterSteps(o, c).filter((st) => st.by === 'user').length;
+  const total = italian.chapters.reduce((n, _c, i) => n + userSteps(italian, i), 0);
+
+  it('starts empty, out of every user move in every chapter', () => {
+    expect(lessonProgress(italian, startLesson(italian, []), [])).toEqual({ completed: 0, total });
+    // Intro cards do not count.
+    expect(startLesson(italian, []).phase).toBe('intro');
+  });
+
+  it('counts the right moves played in the current chapter', () => {
+    let s = atChapter(italian, 'first-moves');
+    const steps = chapterSteps(italian, 0);
+    for (let n = 0; n < 2; n++) s = lessonMove(italian, s, steps[s.stepIndex].uci);
+    expect(s.phase).toBe('move');
+    expect(lessonProgress(italian, s, [])).toEqual({ completed: 2, total });
+    // A wrong try changes nothing.
+    expect(lessonProgress(italian, lessonMove(italian, s, 'a2a3'), [])).toEqual({ completed: 2, total });
+  });
+
+  it('a finished chapter counts fully when the next one starts', () => {
+    const done = ['first-moves'];
+    const s = startLesson(italian, done);
+    expect(s).toMatchObject({ phase: 'move', chapterIndex: 1 });
+    expect(lessonProgress(italian, s, done)).toEqual({ completed: userSteps(italian, 0), total });
+  });
+
+  it('the chapter just ended counts fully, before it is saved', () => {
+    const end = playChapter(italian, atChapter(italian, 'first-moves'));
+    expect(end.phase).toBe('chapter_end');
+    expect(lessonProgress(italian, end, [])).toEqual({ completed: userSteps(italian, 0), total });
+    expect(lessonProgress(italian, end, ['first-moves'])).toEqual({ completed: userSteps(italian, 0), total });
+  });
+
+  it('a finished lesson is complete', () => {
+    const all = italian.chapters.map((c) => c.id);
+    const last = italian.chapters.length - 1;
+    const end = playChapter(italian, startLesson(italian, all.slice(0, last)));
+    const done = lessonNext(italian, end);
+    expect(done.phase).toBe('done');
+    expect(lessonProgress(italian, done, all)).toEqual({ completed: total, total });
+    expect(lessonProgress(italian, done, [])).toEqual({ completed: total, total });
+  });
+
+  it('ignores chapter ids the opening no longer has, and never passes the total', () => {
+    const all = italian.chapters.map((c) => c.id);
+    expect(lessonProgress(italian, startLesson(italian, ['gone']), ['gone']).completed).toBe(0);
+    // A lesson restarted after every chapter is done stays full.
+    expect(lessonProgress(italian, startLesson(italian, all), all)).toEqual({ completed: total, total });
   });
 });

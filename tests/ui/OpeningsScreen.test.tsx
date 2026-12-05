@@ -71,12 +71,24 @@ describe('OpeningsScreen', () => {
     expect(within(row(nameOf('slav'))).getByRole('button', { name: 'Use in my games' })).toBeInTheDocument();
   });
 
-  it('lesson progress is shown', () => {
+  it('shows a progress bar and "2 of 4 chapters"', () => {
     const italian = openingById('italian')!;
-    const profile = { ...defaultProfile(), lessons: { italian: { done: [italian.chapters[0].id, italian.chapters[1].id] } } };
+    const profile = { ...defaultProfile(), lessons: { italian: { done: [italian.chapters[0].id, italian.chapters[1].id, 'gone'] } } };
     setup({ profile });
-    expect(within(row(nameOf('italian'))).getByText(`Lesson 2/${italian.chapters.length}`)).toBeInTheDocument();
-    expect(within(row(nameOf('london'))).getByText(`Lesson 0/${openingById('london')!.chapters.length}`)).toBeInTheDocument();
+    const r = row(nameOf('italian'));
+    expect(italian.chapters).toHaveLength(4);
+    expect(within(r).getByText('2 of 4 chapters')).toBeInTheDocument();
+    const bar = within(r).getByRole('progressbar', { name: `${italian.name} lesson progress` });
+    expect(bar).toHaveAttribute('aria-valuenow', '2');
+    expect(bar).toHaveAttribute('aria-valuemax', '4');
+    const london = openingById('london')!;
+    expect(within(row(london.name)).getByText(`0 of ${london.chapters.length} chapters`)).toBeInTheDocument();
+    expect(within(row(london.name)).getByRole('progressbar', { name: `${london.name} lesson progress` })).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('"In your games" is a chip', () => {
+    setup();
+    expect(within(row(nameOf('italian'))).getByText('✓ In your games')).toHaveClass('chip');
   });
 
   it('Practice game asks before ending a game in progress', () => {

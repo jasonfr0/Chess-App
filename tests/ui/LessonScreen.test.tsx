@@ -369,6 +369,25 @@ describe('LessonScreen', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('the lesson progress bar advances after a right move and is pre-filled on resume', () => {
+    const userSteps = (c: number) => chapterSteps(italian, c).filter((st) => st.by === 'user').length;
+    const total = italian.chapters.reduce((n, _c, i) => n + userSteps(i), 0);
+    const bar = () => screen.getByRole('progressbar', { name: 'Lesson progress' });
+    setup();
+    expect(bar()).toHaveAttribute('aria-valuenow', '0');
+    expect(bar()).toHaveAttribute('aria-valuemax', String(total));
+    skipIntro();
+    drop('a2a3');
+    expect(bar()).toHaveAttribute('aria-valuenow', '0');
+    drop(steps0[firstUser].uci);
+    expect(bar()).toHaveAttribute('aria-valuenow', '1');
+    cleanup();
+    // Resumed at chapter 2, with chapter 1 already counted.
+    setup({ ...defaultProfile(), lessons: { italian: { done: [italian.chapters[0].id, 'gone'] } } });
+    expect(bar()).toHaveAttribute('aria-valuenow', String(userSteps(0)));
+    expect(bar()).toHaveAttribute('aria-valuemax', String(total));
+  });
+
   it('nothing is recorded in moves, themes or teaching', () => {
     const before = defaultProfile();
     const { onProfile } = setup(structuredClone(before));

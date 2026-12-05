@@ -84,8 +84,8 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
 
   return (
     <div className="screen settings">
-      <section className="card">
-        <h2>Claude coach</h2>
+      <section className="card settings-group" aria-labelledby="coach-title">
+        <h2 id="coach-title">Coach</h2>
         <label htmlFor="api-key">API key</label>
         <input
           id="api-key" type="password" autoComplete="off" value={keyDraft} placeholder="sk-ant-…"
@@ -104,10 +104,8 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
         <p className="muted">
           Sonnet 5.5 is the default. Estimated cost: {MODELS.find((m) => m.id === settings.model)?.cost}.
         </p>
-      </section>
 
-      <section className="card">
-        <h2>Coaching level</h2>
+        <h3>Coaching level</h3>
         {AREAS.map(({ area, label }) => (
           <div className="row" key={area}>
             <label htmlFor={`level-${area}`}>{label}</label>
@@ -128,8 +126,9 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
         ))}
       </section>
 
-      <section className="card">
-        <h2>Clock</h2>
+      <section className="card settings-group" aria-labelledby="game-title">
+        <h2 id="game-title">Game</h2>
+        <h3>Clock</h3>
         <div className="row">
           <label htmlFor="clock">Minutes per side</label>
           <select
@@ -141,10 +140,8 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
           </select>
         </div>
         <p className="muted">Takes effect from your next game. Opponent strength: {settings.opponentRating}.</p>
-      </section>
 
-      <section className="card">
-        <h2>Board aids</h2>
+        <h3>Board aids</h3>
         <label className="check-row">
           <input
             type="checkbox" checked={settings.attackLines}
@@ -154,7 +151,7 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
         </label>
       </section>
 
-      <section className="card" aria-labelledby="appearance-title">
+      <section className="card settings-group" aria-labelledby="appearance-title">
         <h2 id="appearance-title">Appearance</h2>
         <p className="field-label" id="theme-label">Theme</p>
         <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
@@ -170,8 +167,9 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
         </div>
       </section>
 
-      <section className="card">
-        <h2>Backup</h2>
+      <section className="card settings-group" aria-labelledby="data-title">
+        <h2 id="data-title">Data</h2>
+        <h3>Backup</h3>
         <div className="actions">
           <button type="button" onClick={onExport}>Export backup</button>
           <label className="button">

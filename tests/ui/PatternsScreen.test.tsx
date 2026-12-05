@@ -33,7 +33,7 @@ describe('PatternsScreen', () => {
       teachExamples: [{ gameId: 't', ply: 4, fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1' }],
     };
     render(<PatternsScreen profile={profile} />);
-    expect(screen.getByText('×3 in games · 2 while learning')).toBeInTheDocument();
+    expect(screen.getByText('×3 in games · 2 while learning')).toHaveClass('chip');
     expect(screen.getByRole('heading', { name: 'While learning' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Position from move 3' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Position from move 5' })).toBeInTheDocument();
@@ -47,17 +47,23 @@ describe('PatternsScreen', () => {
     };
     render(<PatternsScreen profile={profile} />);
     expect(screen.queryByText(/No patterns yet/)).not.toBeInTheDocument();
-    expect(screen.getByText('1 while learning')).toBeInTheDocument();
+    expect(screen.getByText('1 while learning')).toHaveClass('chip');
     expect(screen.queryByText(/×0|in games/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Position from move 3' }));
     expect(screen.getByRole('region', { name: 'Example position' })).toBeInTheDocument();
+  });
+
+  it('keeps the empty state', () => {
+    render(<PatternsScreen profile={defaultProfile()} />);
+    expect(screen.getByRole('heading', { name: 'My patterns' })).toBeInTheDocument();
+    expect(screen.getByText('No patterns yet. Play a few games and the coach will collect the habits worth working on.')).toBeInTheDocument();
   });
 
   it('a theme with no learning count keeps ×3', () => {
     const profile = defaultProfile();
     profile.themes.hanging_piece = { count: 3, lastSeen: 1, examples: [] };
     render(<PatternsScreen profile={profile} />);
-    expect(screen.getByText('×3')).toBeInTheDocument();
+    expect(screen.getByText('×3')).toHaveClass('chip');
     expect(screen.queryByText(/in games|while learning/)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'While learning' })).not.toBeInTheDocument();
   });

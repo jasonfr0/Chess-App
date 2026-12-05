@@ -3,6 +3,7 @@ import { normalizeSelection, openingById, openingsBySlot } from '../openings/reg
 import type { Opening, Slot } from '../openings/types';
 import type { Settings } from '../storage/db';
 import type { ProfileData } from '../types';
+import { ProgressBar } from './components/ProgressBar';
 import { LessonScreen } from './LessonScreen';
 import { OpeningActions } from './OpeningActions';
 
@@ -58,17 +59,21 @@ export function OpeningsScreen({ settings, profile, onSettings, onProfile, gameI
     <div className="openings">
       <h1>Openings</h1>
       {GROUPS.map(({ slot, title }) => (
-        <section key={slot} className="card" aria-labelledby={`slot-${slot}`}>
+        <section key={slot} className="opening-group" aria-labelledby={`slot-${slot}`}>
           <h2 id={`slot-${slot}`}>{title}</h2>
           <ul className="opening-list">
             {openingsBySlot(slot).map((o) => {
               const isChoice = selection[slot] === o.id;
+              const done = chaptersDone(o, profile);
               return (
-                <li key={o.id} aria-label={o.name} className="opening-row">
+                <li key={o.id} aria-label={o.name} className="opening-row card">
                   <div className="opening-head">
                     <span className="opening-name">{o.name}</span>
-                    {isChoice && <span className="choice">✓ In your games</span>}
-                    <span className="progress">Lesson {chaptersDone(o, profile)}/{o.chapters.length}</span>
+                    {isChoice && <span className="chip">✓ In your games</span>}
+                  </div>
+                  <div className="opening-progress">
+                    <ProgressBar value={done} max={o.chapters.length} label={`${o.name} lesson progress`} />
+                    <span className="progress-text">{done} of {o.chapters.length} chapters</span>
                   </div>
                   <OpeningActions
                     opening={o} isChoice={isChoice} gameInProgress={gameInProgress} onPractice={onPractice} onUse={use}
