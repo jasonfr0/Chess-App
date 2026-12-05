@@ -4,3 +4,4 @@ dist/
 public/stockfish/
 test-results/
 playwright-report/
+screenshots/
