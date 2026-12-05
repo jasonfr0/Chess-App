@@ -278,6 +278,44 @@ describe('Coach analysis cache', () => {
   });
 });
 
+describe('Coach.evaluation', () => {
+  it('reads a finished search from the cache and never starts one', async () => {
+    const engine = new FakeEngine(knightTable());
+    const coach = new Coach(makeDeps(engine));
+    expect(coach.evaluation(KNIGHT_FEN)).toBeNull();
+    expect(engine.calls).toHaveLength(0);
+    const game = new GameState('w', KNIGHT_FEN);
+    await coach.onUserMove(game, game.play('f3e5'));
+    expect(coach.evaluation(KNIGHT_FEN)?.lines[0]).toEqual(line(['e1e2'], 300));
+    expect(coach.evaluation(KNIGHT_AFTER)?.lines[0]).toEqual(line(['d6e5', 'e1e2'], 10));
+    expect(coach.evaluation(BISHOP_FEN)).toBeNull();
+    expect(engine.calls).toHaveLength(2);
+  });
+
+  it('is null while the search is still running', async () => {
+    const engine = new FakeEngine(knightTable());
+    const gate = deferred<void>();
+    engine.gate = gate.promise;
+    const coach = new Coach(makeDeps(engine));
+    const game = new GameState('w', KNIGHT_FEN);
+    void coach.preMove(game);
+    expect(coach.evaluation(KNIGHT_FEN)).toBeNull();
+    const ready = coach.whenEvaluated(KNIGHT_FEN);
+    gate.resolve();
+    expect((await ready)?.lines[0]).toEqual(line(['e1e2'], 300));
+    expect(coach.evaluation(KNIGHT_FEN)).not.toBeNull();
+    expect(engine.calls).toHaveLength(1);
+  });
+
+  it('whenEvaluated: null for a position with no search in the cache, or a failed one; never searches', async () => {
+    const coach = new Coach(makeDeps(new FakeEngine({}, true)));
+    expect(await coach.whenEvaluated(KNIGHT_FEN)).toBeNull();
+    const game = new GameState('w', KNIGHT_FEN);
+    void coach.preMove(game);
+    expect(await coach.whenEvaluated(KNIGHT_FEN)).toBeNull();
+  });
+});
+
 // Black to move after White's quiet Kg1; ...Ra1 is mate on the back rank.
 const MATE_START = 'r5k1/5ppp/8/8/8/8/5PPP/7K w - - 0 30';
 const MATE_FEN = 'r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 1 30';

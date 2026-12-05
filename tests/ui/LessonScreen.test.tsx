@@ -75,6 +75,13 @@ function playChapter(c: number, opening = italian) {
 }
 
 describe('LessonScreen', () => {
+  it('never shows the evaluation bar', () => {
+    setup();
+    skipIntro();
+    expect(document.querySelector('.eval-bar')).toBeNull();
+    expect(screen.queryByRole('img', { name: /even|ahead|winning|checkmate|no evaluation/i })).not.toBeInTheDocument();
+  });
+
   it('walks the intro then asks for the first move', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(

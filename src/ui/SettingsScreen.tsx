@@ -149,6 +149,14 @@ export function SettingsScreen({ db, settings, profile, onSettings, onImported }
           />
           Show attack lines — moves made with this on count as helped
         </label>
+        <label className="check-row">
+          <input
+            type="checkbox" checked={!!settings.evalBar} aria-describedby="eval-bar-help"
+            onChange={(e) => update({ evalBar: e.target.checked })}
+          />
+          Evaluation bar
+        </label>
+        <p className="muted check-help" id="eval-bar-help">Shows who is ahead. Moves made with it on count as helped.</p>
       </section>
 
       <section className="card settings-group" aria-labelledby="appearance-title">

@@ -180,6 +180,25 @@ describe('db', () => {
     expect([g?.attackLinesMoves, g?.userMoves]).toEqual([7, 9]);
   });
 
+  it('the evaluation bar fields are optional: old settings and games load without them', async () => {
+    expect(DEFAULT_SETTINGS.evalBar).toBeUndefined();
+    const db = await openDb(fresh());
+    const oldSettings = { model: 'claude-sonnet-5-5', levelOverride: {}, clockMinutes: null, opponentRating: 600, attackLines: true };
+    await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, settings: oldSettings, games: [game('a')] }));
+    expect((await db.getSettings()).evalBar).toBeUndefined();
+    expect((await db.getGame('a'))?.evalBarMoves).toBeUndefined();
+  });
+
+  it('round-trips evalBar and evalBarMoves through export/import', async () => {
+    const a = await openDb(fresh());
+    await a.saveSettings({ ...DEFAULT_SETTINGS, evalBar: true });
+    await a.saveGame({ ...game('a'), evalBarMoves: 5, userMoves: 9 });
+    const b = await openDb(fresh());
+    await b.importAll(await a.exportAll());
+    expect((await b.getSettings()).evalBar).toBe(true);
+    expect((await b.getGame('a'))?.evalBarMoves).toBe(5);
+  });
+
   it('imports a backup with no teaching fields', async () => {
     const db = await openDb(fresh());
     await db.importAll(JSON.stringify({ app: 'chess-coach', version: 1, games: [game('a')], profile: defaultProfile() }));

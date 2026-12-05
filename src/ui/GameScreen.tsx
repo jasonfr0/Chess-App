@@ -14,6 +14,7 @@ import { MistakeCard } from './MistakeCard';
 import { PromotionPicker } from './PromotionPicker';
 import { RecapCard } from './RecapCard';
 import { Icon, type IconName } from './components/Icon';
+import { EvalBar } from './components/EvalBar';
 import { levelAt, useGame, type GameDeps, type Phase } from './useGame';
 import { TARGET, useTapToMove } from './useTapToMove';
 import { boardColors, squareColorOptions, type BoardColors } from './theme/boardColors';
@@ -175,6 +176,12 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
   // Attack lines on the board during this decision: a move from this position counts as made with them.
   const linesDisplayed = live && isUserTurn && deps.settings.attackLines && !!fen;
   useEffect(() => { if (linesDisplayed && fen) actions.linesShown(fen); }, [linesDisplayed, fen]);
+  // The evaluation bar: during the game and in history view (the watch player's lines have no value).
+  const barPhase = phase === 'user' || phase === 'checking' || phase === 'opponent' || phase === 'mistake';
+  const showEvalBar = !!deps.settings.evalBar && !!game && !watchPly && (viewing || barPhase);
+  // Shown during this decision: a move from this position counts as made with it, like attack lines.
+  const evalDisplayed = showEvalBar && live && isUserTurn && !!fen;
+  useEffect(() => { if (evalDisplayed && fen) actions.evalShown(fen); }, [evalDisplayed, fen]);
   const arrows = [...toBoardArrows(shownArrows, colors), ...deco.arrows];
   const arrowNames = [...shownArrows.map((a) => a.color), ...deco.arrows.map(() => 'red')];
 
@@ -217,6 +224,7 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
       {/* The board with its clocks and history arrows; anything that belongs right above the board goes before it. */}
       <div className="board-area">
         {clockRow(opponentColor, 'Opponent')}
+        {showEvalBar && <EvalBar evaluation={view.evaluation} pending={view.evaluationPending} />}
         <div className="board" data-fen={boardFen ?? ''} data-arrows={arrowNames.join(',')}
           data-squares={deco.marks.join(' ')}
         >
@@ -290,6 +298,8 @@ export function GameScreen({ coachOffline, practiceStart, onPhase, ...deps }: Pr
           }}
           onNewGame={actions.newGame}
           mode={view.mode}
+          evalOffSuggestion={view.evalOffSuggestion}
+          onDismissEvalOff={actions.dismissEvalOffSuggestion}
         />
       )}
 

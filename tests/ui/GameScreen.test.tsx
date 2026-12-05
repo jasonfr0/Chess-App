@@ -7,6 +7,7 @@ import { Chess } from 'chess.js';
 import type { WatchPly } from '../../src/coach/watch';
 import { GameScreen, boardDecorations } from '../../src/ui/GameScreen';
 import { SUGGEST_LINES_OFF } from '../../src/profile/attackLines';
+import { SUGGEST_EVAL_OFF } from '../../src/profile/evalBar';
 import { App } from '../../src/ui/App';
 import { RESET_NOTICE } from '../../src/profile/profile';
 import type { CoachApi } from '../../src/ui/useGame';
@@ -1003,6 +1004,60 @@ describe('GameScreen board decorations', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'White' }));
     await screen.findByRole('button', { name: 'Need a nudge?' });
     expect(marks()).toEqual([]);
+  });
+
+  it('no bar when the setting is off', async () => {
+    await setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    expect(document.querySelector('.eval-bar')).toBeNull();
+  });
+
+  it('bar present above the board when on', async () => {
+    const coach = fakeCoach();
+    coach.evaluation = vi.fn((f: string) => ({ fen: f, depth: 14, lines: [{ uci: ['e2e4'], cp: 250, mate: null }] }));
+    await setup(undefined, { coach, settings: { ...DEFAULT_SETTINGS, evalBar: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    const bar = screen.getByRole('img', { name: "You're ahead" });
+    expect(bar.closest('.board-area')).not.toBeNull();
+    expect(bar.compareDocumentPosition(boardEl()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a move with the bar shown, then switched off, is still assisted', async () => {
+    const { db, onProfile, setSettings } = await setup(undefined, { settings: { ...DEFAULT_SETTINGS, evalBar: true } });
+    fireEvent.click(await screen.findByRole('button', { name: 'White' }));
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    expect(screen.getByRole('img', { name: 'No evaluation yet' })).toBeInTheDocument();
+    setSettings(DEFAULT_SETTINGS);
+    expect(screen.queryByRole('img', { name: 'No evaluation yet' })).not.toBeInTheDocument();
+    drop('e2', 'e4');
+    await waitFor(() => expect(onProfile).toHaveBeenCalled());
+    expect(lastRecord(onProfile)?.assisted).toBe(true);
+    await waitFor(async () => expect(await savedGame(db)).toMatchObject({ evalBarMoves: 1, attackLinesMoves: 0, userMoves: 1 }));
+  });
+
+  it('suggests turning the bar off at game end, until dismissed', async () => {
+    await setup(undefined, {
+      settings: { ...DEFAULT_SETTINGS, evalBar: true },
+      prepare: async (db) => {
+        for (let i = 1; i <= 2; i++) {
+          await db.saveGame({ id: `g${i}`, startedAt: i, userColor: 'w', moves: [], verdicts: [],
+            result: { winner: 'w', reason: 'checkmate' }, userMoves: 12, evalBarMoves: 12 });
+        }
+        await db.saveGame({ id: 'g3', startedAt: 3, userColor: 'w', verdicts: [], result: null, userMoves: 12, evalBarMoves: 12,
+          moves: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6'] });
+        await db.setCurrentGame('g3');
+      },
+    });
+    await waitFor(() => expect(board.options?.allowDragging).toBe(true));
+    drop('h5', 'f7');
+    const recap = await screen.findByRole('region', { name: /game over/i });
+    expect(await within(recap).findByText(SUGGEST_EVAL_OFF)).toBeInTheDocument();
+    expect(screen.queryByText(SUGGEST_LINES_OFF)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /evaluation|even|ahead|winning|checkmate/i })).not.toBeInTheDocument();
+    fireEvent.click(within(recap).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(SUGGEST_EVAL_OFF)).not.toBeInTheDocument();
   });
 
   it('shows attack lines during the user\'s turn only', async () => {

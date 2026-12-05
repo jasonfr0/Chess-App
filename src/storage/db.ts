@@ -13,6 +13,8 @@ export interface Settings {
   clockMinutes: number | null;
   opponentRating: number;
   attackLines: boolean;
+  /** The evaluation bar above the game board; absent = off. Moves made with it count as helped in Play. */
+  evalBar?: boolean;
   /** The opening chosen per slot; absent = the defaults. Ids are normalised where used. */
   repertoire?: Selection;
   /** Light, dark, or follow the phone; absent = 'system'. */
@@ -27,6 +29,8 @@ export interface SavedGame {
   verdicts: Verdict[]; result: GameResult | null;
   /** user moves made with attack lines on / all user moves; absent in older games (= lines off) */
   attackLinesMoves?: number; userMoves?: number;
+  /** user moves made with the evaluation bar shown; absent in older games and teaching games (= bar off) */
+  evalBarMoves?: number;
   /** absent = 'play' */
   mode?: GameMode;
   /** The openings this game was started with; absent in older games (= the defaults). */
@@ -81,6 +85,7 @@ const settingsSchema = z.object({
   clockMinutes: z.number().nullable(),
   opponentRating: z.number(),
   attackLines: z.boolean().optional(), // newer field; older backups lack it
+  evalBar: z.boolean().optional(),
   repertoire: selectionSchema.optional(),
   theme: z.enum(['light', 'dark', 'system']).optional(),
 });
@@ -91,6 +96,7 @@ const gameSchema = z.object({
   moves: z.array(z.string()),
   verdicts: z.array(z.looseObject({})),
   attackLinesMoves: z.number().optional(),
+  evalBarMoves: z.number().optional(),
   userMoves: z.number().optional(),
   mode: z.enum(['play', 'teach']).optional(),
   selection: selectionSchema.optional(),

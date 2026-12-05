@@ -11,6 +11,14 @@ const MIN_SHARE = 0.8;
 
 /** True iff the 3 most recent finished games each used attack lines on ≥80% of ≥10 user moves, with no flagged threat blunders. */
 export function suggestLinesOff(lastGames: SavedGame[]): boolean {
+  return mostlyHelped(lastGames, (g) => g.attackLinesMoves ?? 0);
+}
+
+/**
+ * The rule behind each "try turning it off" suggestion: the 3 most recent finished Play games each made
+ * ≥80% of ≥10 user moves with the aid (`helped` counts them), with no flagged threat blunders.
+ */
+export function mostlyHelped(lastGames: SavedGame[], helped: (g: SavedGame) => number): boolean {
   const recent = playGames(lastGames)
     .filter((g) => g.result !== null)
     .sort((a, b) => b.startedAt - a.startedAt)
@@ -18,8 +26,7 @@ export function suggestLinesOff(lastGames: SavedGame[]): boolean {
   if (recent.length < 3) return false;
   return recent.every((g) => {
     const total = g.userMoves ?? 0;
-    const lines = g.attackLinesMoves ?? 0;
-    if (total < MIN_USER_MOVES || Math.min(1, lines / total) < MIN_SHARE) return false;
+    if (total < MIN_USER_MOVES || Math.min(1, helped(g) / total) < MIN_SHARE) return false;
     return !g.verdicts.some((v) => (v.flagged || v.severity === 'mistake' || v.severity === 'blunder') && THREAT_THEMES.includes(v.theme));
   });
 }

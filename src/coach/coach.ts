@@ -684,6 +684,20 @@ export class Coach {
     return { id: this.newId(), kind: 'recap', arrows: [], source: 'template', explanation };
   }
 
+  /** The finished search for `fen` if one is in the cache (for the evaluation bar); never starts a search. */
+  evaluation(fen: string): Analysis | null {
+    return this.cached(fen);
+  }
+
+  /**
+   * Resolves with the cached search for `fen` once it finishes: null if none is cached or it fails.
+   * Never starts a search (the bar then updates even at levels where no message follows the search).
+   */
+  whenEvaluated(fen: string): Promise<Analysis | null> {
+    const hit = this.cache.find((e) => e.fen === fen);
+    return hit ? hit.analysis.catch(() => null) : Promise.resolve(null);
+  }
+
   private newId(): string {
     return `coach-${this.nextId++}`;
   }

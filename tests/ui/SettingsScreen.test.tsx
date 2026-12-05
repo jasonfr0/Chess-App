@@ -68,6 +68,26 @@ describe('SettingsScreen attack lines', () => {
   });
 });
 
+describe('SettingsScreen evaluation bar', () => {
+  it('a checkbox in the Game group, off by default, with its helper line; saves evalBar', () => {
+    const onSettings = vi.fn();
+    const { rerender } = render(
+      <SettingsScreen db={{} as Db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={onSettings} onImported={() => {}} />,
+    );
+    const game = screen.getByRole('region', { name: 'Game' });
+    const box = within(game).getByRole('checkbox', { name: 'Evaluation bar' });
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAccessibleDescription('Shows who is ahead. Moves made with it on count as helped.');
+    fireEvent.click(box);
+    expect(onSettings).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, evalBar: true });
+    rerender(
+      <SettingsScreen db={{} as Db} settings={{ ...DEFAULT_SETTINGS, evalBar: true }} profile={defaultProfile()} onSettings={onSettings} onImported={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Evaluation bar' }));
+    expect(onSettings).toHaveBeenLastCalledWith({ ...DEFAULT_SETTINGS, evalBar: false });
+  });
+});
+
 describe('SettingsScreen groups', () => {
   it('the four group headings are present and every existing control is still found by its label', () => {
     render(<SettingsScreen db={{} as Db} settings={DEFAULT_SETTINGS} profile={defaultProfile()} onSettings={() => {}} onImported={() => {}} />);

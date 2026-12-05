@@ -13,6 +13,8 @@ import { userColorOf } from '../teach/lesson';
 import { levelFor, recordMove, recordTeachTheme } from '../profile/profile';
 import { levelChangeText, reviewLevels, suggestClock } from '../profile/weaning';
 import { suggestLinesOff } from '../profile/attackLines';
+import { suggestEvalOff } from '../profile/evalBar';
+import { evaluationFor, type Evaluation } from '../coach/evalLabel';
 import { playGames } from '../profile/games';
 import type { Db, SavedGame, Settings } from '../storage/db';
 import { finishGame, recordTurn, topicChanges } from '../teach/fade';
@@ -22,7 +24,7 @@ export type CoachApi = Pick<
   Coach,
   'onUpdate' | 'cancelPending' | 'preMove' | 'onUserMove' | 'explainTopMove' | 'hintStep' | 'showMe' | 'playOnReveal'
   | 'playOn' | 'checkConsequence' | 'recap' | 'setMode' | 'teachTurn' | 'openOptions' | 'teachRecap'
->;
+> & Partial<Pick<Coach, 'evaluation' | 'whenEvaluated'>>; // without them the evaluation bar shows no value
 
 export interface GameDeps {
   db: Db;
@@ -69,6 +71,8 @@ export interface GameView {
   clockSuggestion: boolean;
   /** Game end: the last games qualify for "try turning attack lines off". */
   linesOffSuggestion: boolean;
+  /** Game end: the last games qualify for "try turning the evaluation bar off". */
+  evalOffSuggestion: boolean;
   /** The post_move feedback on the user's latest move, kept until their next move. */
   lastMove: CoachMessage | null;
   /** Whether the "Your last move" section is expanded. */
@@ -105,6 +109,15 @@ export interface GameView {
   showMeFor: string | null;
   /** FEN in which attack lines were displayed during the user's decision: a move from it counts as made with them. */
   linesShownFor: string | null;
+  /** FEN in which the evaluation bar was displayed during the user's decision: a move from it counts as made with it. */
+  evalShownFor: string | null;
+  /**
+   * The engine's evaluation (user's POV) of the viewed history position, else the live one; null when
+   * the engine has given none. Only what the coach's search reported: nothing is searched for the bar.
+   */
+  evaluation: Evaluation | null;
+  /** The live position's search has not finished: `evaluation` is the previous position's, shown dimmed. */
+  evaluationPending: boolean;
 }
 
 export interface GameActions {
@@ -137,10 +150,13 @@ export interface GameActions {
   watchOption(index: number): void;
   /** The board showed attack lines in this position during the user's decision. */
   linesShown(fen: string): void;
+  /** The evaluation bar was displayed in this position during the user's decision. */
+  evalShown(fen: string): void;
   resign(): void;
   newGame(): void;
   dismissClockSuggestion(): void;
   dismissLinesOffSuggestion(): void;
+  dismissEvalOffSuggestion(): void;
   /** Reveal the questions for this position (they are always visible at full). */
   showQuestions(): void;
   /** "Need a nudge?": reveals the nudge; the move played from this position is assisted. */
@@ -161,9 +177,9 @@ const CLOCK_TICK_MS = 200;
 const INITIAL: GameView = {
   phase: 'loading', mode: 'play', practice: null, game: null, coachMsg: null, consequence: null, mistake: null, hints: null, hintHighlight: [],
   promotion: null, clock: null, result: null, recap: null, levelNotes: [], clockSuggestion: false, linesOffSuggestion: false,
-  lastMove: null, lastMoveOpen: false, questionsShownFor: null, nudgeFor: null, betterShownFor: null,
+  evalOffSuggestion: false, lastMove: null, lastMoveOpen: false, questionsShownFor: null, nudgeFor: null, betterShownFor: null,
   viewPly: null, newMoveWhileViewing: false, watching: null, watchedLine: null, watchedTakeBackFor: null, reveal: null, showMeFor: null,
-  linesShownFor: null,
+  linesShownFor: null, evalShownFor: null, evaluation: null, evaluationPending: false,
 };
 
 /** The teaching turn message shown for a position: what the fade counts the user's first move there as. */
@@ -178,6 +194,7 @@ const newTeachGame = (atStart: TeachState | undefined): TeachGame => (
 );
 
 const opposite = (c: Color): Color => (c === 'w' ? 'b' : 'w');
+const sameEvaluation = (a: Evaluation | null, b: Evaluation | null) => a === b || (!!a && !!b && a.cp === b.cp && a.mate === b.mate);
 const ignore = () => {};
 
 /** Coach.onUpdate has no unsubscribe, so each coach gets one real listener that fans out. */
@@ -232,13 +249,19 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
   if (deps.settings !== seen.current.settings) { seen.current.settings = deps.settings; settings.current = deps.settings; }
 
   const gen = useRef(0); // bumped whenever in-flight work must be dropped
-  /** Per game: user moves played, how many of them with attack lines on, and whether the latest one was. */
+  /**
+   * Per game: user moves played, how many of them with attack lines on and with the evaluation bar shown,
+   * and whether the latest one was (each aid kept apart).
+   */
   const meta = useRef<{
     id: string; startedAt: number; verdicts: Verdict[]; userMoves: number; attackLinesMoves: number; lastWithLines: boolean;
-    selection: Selection;
-  }>(
-    { id: '', startedAt: 0, verdicts: [], userMoves: 0, attackLinesMoves: 0, lastWithLines: false, selection: normalizeSelection(undefined) },
-  );
+    evalBarMoves: number; lastWithEval: boolean; selection: Selection;
+  }>({
+    id: '', startedAt: 0, verdicts: [], userMoves: 0, attackLinesMoves: 0, lastWithLines: false, evalBarMoves: 0, lastWithEval: false,
+    selection: normalizeSelection(undefined),
+  });
+  /** The latest evaluation of a live position: kept (dimmed) while the next live position is still being searched. */
+  const liveEvaluation = useRef<Evaluation | null>(null);
 
   const teach = useRef<TeachGame>(newTeachGame(undefined));
   const teaching = () => view.current.mode === 'teach';
@@ -249,13 +272,13 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
   const save = () => {
     const game = view.current.game;
     if (!game || d.current.startFen) return;
-    const { id, startedAt, verdicts, userMoves, attackLinesMoves, selection } = meta.current;
+    const { id, startedAt, verdicts, userMoves, attackLinesMoves, evalBarMoves, selection } = meta.current;
     const record: SavedGame = {
       id, startedAt, userColor: game.userColor, moves: game.toJSON().moves, verdicts: [...verdicts],
       result: view.current.result, selection,
       ...(view.current.practice ? { practice: view.current.practice } : {}),
       // Teaching games track no move counts (they feed no suggestion).
-      ...(teaching() ? { mode: 'teach' as const } : { userMoves, attackLinesMoves }),
+      ...(teaching() ? { mode: 'teach' as const } : { userMoves, attackLinesMoves, evalBarMoves }),
     };
     d.current.db.saveGame(record).catch(ignore);
   };
@@ -268,13 +291,43 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     d.current.coach.cancelPending();
   };
 
+  /**
+   * Re-reads the coach's cached search for the position on the board: the viewed history position (null
+   * once its search has left the cache), else the live one (the last live value, pending, until its
+   * search has finished).
+   */
+  const refreshEvaluation = () => {
+    const v = view.current;
+    const game = v.game;
+    if (!game) return;
+    const history = game.history();
+    const viewed = v.viewPly !== null && v.viewPly < history.length && history.length > 0
+      ? (v.viewPly < 0 ? history[0].fenBefore : history[v.viewPly].fenAfter) : null;
+    const fen = viewed ?? game.fen();
+    const analysis = d.current.coach.evaluation?.(fen) ?? null;
+    let evaluation = evaluationFor(analysis, fen, game.userColor);
+    let evaluationPending = false;
+    if (viewed === null) {
+      if (analysis) liveEvaluation.current = evaluation;
+      else { evaluation = liveEvaluation.current; evaluationPending = evaluation !== null; }
+    }
+    if (!sameEvaluation(evaluation, v.evaluation) || evaluationPending !== v.evaluationPending) set({ evaluation, evaluationPending });
+  };
+
+  /** Refreshes the bar once the coach's running search for `fen` finishes (no message follows it at light and solo). */
+  const refreshWhenEvaluated = (fen: string) => {
+    d.current.coach.whenEvaluated?.(fen).then(refreshEvaluation, ignore);
+  };
+
   const runPreMove = (game: GameState, force = false) => {
-    if (teaching()) { runTeachTurn(game); return; }
+    refreshEvaluation();
+    if (teaching()) { runTeachTurn(game); refreshWhenEvaluated(game.fen()); return; }
     const g = gen.current;
     const fen = game.fen();
     d.current.coach.preMove(game, force ? { force } : undefined).then((m) => {
-      if (m && g === gen.current && game.fen() === fen) set({ coachMsg: m });
+      if (m && g === gen.current && game.fen() === fen) { set({ coachMsg: m }); refreshEvaluation(); }
     }, ignore);
+    refreshWhenEvaluated(fen);
   };
 
   /** Teaching games: the turn message (options, topic, mode) in place of pre-move coaching. */
@@ -288,6 +341,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       t.turn = { fen, topic, mode, options: options.length };
       if (!t.topics.includes(topic)) t.topics.push(topic);
       set({ coachMsg: m });
+      refreshEvaluation();
     }, ignore);
   };
 
@@ -321,7 +375,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     setProfile({ ...profile.current, teaching: teachingState });
     set({
       recap: d.current.coach.teachRecap(verdicts, tg.topics, changes),
-      levelNotes: [], clockSuggestion: false, linesOffSuggestion: false,
+      levelNotes: [], clockSuggestion: false, linesOffSuggestion: false, evalOffSuggestion: false,
     });
   };
 
@@ -362,6 +416,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       clockSuggestion: suggestClock(review.profile, settings.current) && !settings.current.clockMinutes,
       // Only worth saying while the lines are on, and never in a ?fen= practice game.
       linesOffSuggestion: !startFen && settings.current.attackLines && suggestLinesOff(games),
+      evalOffSuggestion: !startFen && !!settings.current.evalBar && suggestEvalOff(games),
     });
   };
 
@@ -406,6 +461,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     const foldBetter = view.current.lastMove?.topKind === null;
     set({
       phase: 'user', nudgeFor: null, questionsShownFor: null, betterShownFor: null, showMeFor: null, linesShownFor: null,
+      evalShownFor: null,
       ...(view.current.viewPly !== null ? { newMoveWhileViewing: true } : {}),
       ...(foldBetter ? { lastMoveOpen: false } : {}), ...(consequence ? { consequence } : {}),
     });
@@ -438,6 +494,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       else setProfile(recordMove(profile.current, res.verdict, { gameId, ply, fen: move.fenBefore, at: Date.now(), assisted }));
       save();
     }
+    refreshEvaluation(); // the search of the position after the move has finished
     const result = game.result();
     if (result) { void endGame(result); return; }
     if (res?.verdict.flagged && res.message) {
@@ -451,7 +508,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
 
   const load = (
     game: GameState, id: string, startedAt: number, verdicts: Verdict[],
-    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'mode' | 'selection' | 'practice'>,
+    saved?: Pick<SavedGame, 'userMoves' | 'attackLinesMoves' | 'evalBarMoves' | 'mode' | 'selection' | 'practice'>,
   ) => {
     const mode = saved?.mode ?? 'play';
     // Practice games are teaching games; an opening id this version does not know steers nothing.
@@ -463,8 +520,10 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     teach.current = newTeachGame(profile.current.teaching);
     meta.current = {
       id, startedAt, verdicts: [...verdicts],
-      userMoves: saved?.userMoves ?? 0, attackLinesMoves: saved?.attackLinesMoves ?? 0, lastWithLines: false, selection,
+      userMoves: saved?.userMoves ?? 0, attackLinesMoves: saved?.attackLinesMoves ?? 0, lastWithLines: false,
+      evalBarMoves: saved?.evalBarMoves ?? 0, lastWithEval: false, selection,
     };
+    liveEvaluation.current = null;
     const minutes = settings.current.clockMinutes;
     set({
       ...INITIAL, phase: 'loading', mode, practice, game,
@@ -502,6 +561,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     if (m.kind === 'post_move' && v.lastMove?.id === m.id) set({ lastMove: m });
     if (m.kind === 'post_move' && v.reveal?.id === m.id) set({ reveal: m });
     if (m.kind === 'mistake' && v.mistake?.id === m.id) set({ mistake: m });
+    refreshEvaluation(); // a message follows a finished search
   }), [deps.coach]);
 
   // Clock: runs for the side to move; paused on the mistake card, before the game and after it.
@@ -570,6 +630,8 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       // Attack lines show the opponent's threats during the decision: such a move is helped, even if
       // the lines were turned off again before moving.
       const withLines = settings.current.attackLines || v.linesShownFor === fen;
+      // The evaluation bar, the same way: shown during this decision, or on, makes the move helped.
+      const withEval = !!settings.current.evalBar || v.evalShownFor === fen;
       // After watching the line and playing on: its next user move, while the game still follows it.
       const next = v.watchedLine && onWatchedLine(game) ? v.watchedLine[game.history().length - watchStart.current] : undefined;
       const followsWatched = next?.by === 'user' && next.uci === uci;
@@ -577,7 +639,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       const retriesWatched = v.watchedTakeBackFor?.fen === fen && v.watchedTakeBackFor.ucis.includes(uci);
       // Teaching games keep no assisted flags or move counts: nothing of them reaches the assessment.
       const inTeach = v.mode === 'teach';
-      const assisted = !inTeach && (nudged || shown || playsShownBetter || withLines || followsWatched || retriesWatched);
+      const assisted = !inTeach && (nudged || shown || playsShownBetter || withLines || withEval || followsWatched || retriesWatched);
       let move;
       try { move = game.play(uci); } catch { return false; }
       followWatchedLine(game);
@@ -585,12 +647,15 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
         meta.current.userMoves++;
         if (withLines) meta.current.attackLinesMoves++;
         meta.current.lastWithLines = withLines;
+        if (withEval) meta.current.evalBarMoves++;
+        meta.current.lastWithEval = withEval;
       }
       // Only the latest move's feedback is kept: the previous one goes now.
       set({
         phase: 'checking', coachMsg: null, consequence: null, hints: null, hintHighlight: [], lastMove: null, lastMoveOpen: false,
         reveal: null,
       });
+      refreshEvaluation();
       save();
       void checkUserMove(game, move, assisted);
       return true;
@@ -614,7 +679,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
         // No hint ladder in teaching games: the turn message (with its options) is shown again.
         save();
         set({ phase: 'user', mistake: null, hints: null, hintHighlight: [], watching: null, reveal: null });
-        runPreMove(game);
+        runPreMove(game); // refreshes the bar
         return;
       }
       const watched = watchedThis.current && view.current.mistake?.watch ? view.current.mistake.watch : null;
@@ -622,12 +687,15 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       meta.current.userMoves = Math.max(0, meta.current.userMoves - 1);
       if (meta.current.lastWithLines) meta.current.attackLinesMoves = Math.max(0, meta.current.attackLinesMoves - 1);
       meta.current.lastWithLines = false;
+      if (meta.current.lastWithEval) meta.current.evalBarMoves = Math.max(0, meta.current.evalBarMoves - 1);
+      meta.current.lastWithEval = false;
       save();
       // The position never happens, but the watched line showed moves: replaying one from here is help.
       set({
         phase: 'user', mistake: null, hints: [], hintHighlight: [], watching: null, reveal: null,
         ...(watched ? { watchedTakeBackFor: { fen: game.fen(), ucis: watched.filter((p) => p.by === 'user').map((p) => p.uci) } } : {}),
       });
+      refreshEvaluation();
     },
 
     playOn() {
@@ -676,6 +744,7 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       // The last ply is the live position itself; -1 is the starting position.
       const ply = n === null || n >= last ? null : Math.max(-1, n);
       set({ viewPly: ply, ...(ply === null ? { newMoveWhileViewing: false } : {}) });
+      refreshEvaluation();
     },
 
     stepView(delta) {
@@ -721,6 +790,10 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
       if (view.current.linesShownFor !== fen) view.current = { ...view.current, linesShownFor: fen }; // no re-render needed
     },
 
+    evalShown(fen) {
+      if (view.current.evalShownFor !== fen) view.current = { ...view.current, evalShownFor: fen }; // no re-render needed
+    },
+
     resign() {
       const game = view.current.game;
       if (!game || view.current.phase === 'over') return;
@@ -735,6 +808,8 @@ export function useGame(deps: GameDeps): [GameView, GameActions] {
     dismissClockSuggestion() { set({ clockSuggestion: false }); },
 
     dismissLinesOffSuggestion() { set({ linesOffSuggestion: false }); },
+
+    dismissEvalOffSuggestion() { set({ evalOffSuggestion: false }); },
 
     showQuestions() {
       const { game, coachMsg } = view.current;
