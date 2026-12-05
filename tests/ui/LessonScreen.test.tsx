@@ -395,6 +395,56 @@ describe('LessonScreen', () => {
     expect(bar()).toHaveAttribute('aria-valuemax', String(total));
   });
 
+  it('a celebration shows at chapter end and a large one at lesson end', () => {
+    const celebration = () => screen.queryByTestId('celebration');
+    setup();
+    skipIntro();
+    expect(celebration()).not.toBeInTheDocument();
+    playChapter(0);
+    expect(celebration()).toHaveAttribute('data-size', 'small');
+    // It is drawn inside the chapter-end card.
+    expect(celebration()!.closest('.lesson-end')).not.toBeNull();
+    click('Next chapter');
+    expect(celebration()).not.toBeInTheDocument();
+    for (let c = 1; c < italian.chapters.length; c++) {
+      playChapter(c);
+      expect(celebration()).toHaveAttribute('data-size', 'small');
+      click(c < italian.chapters.length - 1 ? 'Next chapter' : 'Next');
+    }
+    expect(screen.getByText(`You've finished the ${italian.name} lesson.`)).toBeInTheDocument();
+    expect(celebration()).toHaveAttribute('data-size', 'large');
+  });
+
+  it('the chapter-end celebration plays once: gone when finished, and later renders do not bring it back', () => {
+    setup();
+    skipIntro();
+    playChapter(0);
+    const burst = screen.getByTestId('celebration');
+    // Once it has finished it is gone, and later renders (looking back and returning) do not bring it back.
+    fireEvent.animationEnd(burst);
+    expect(screen.queryByTestId('celebration')).not.toBeInTheDocument();
+    click('Previous move');
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the lesson' }));
+    expect(screen.queryByTestId('celebration')).not.toBeInTheDocument();
+  });
+
+  it('the tick line is new for each right move and stays the same element while the reply plays', () => {
+    setup();
+    skipIntro();
+    const step = steps0[firstUser];
+    const nextUser = steps0[firstUser + 2];
+    drop(step.uci);
+    const first = screen.getByText(`✓ ${step.san}.`);
+    expect(first).toHaveClass('right');
+    wait();
+    // The reply landing re-renders the coach, but the tick is not redrawn (so its pop does not replay).
+    expect(screen.getByText(`✓ ${step.san}.`)).toBe(first);
+    drop(nextUser.uci);
+    const second = screen.getByText(`✓ ${nextUser.san}.`);
+    expect(second).not.toBe(first);
+    expect(first).not.toBeInTheDocument();
+  });
+
   it('nothing is recorded in moves, themes or teaching', () => {
     const before = defaultProfile();
     const { onProfile } = setup(structuredClone(before));

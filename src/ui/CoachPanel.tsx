@@ -47,6 +47,14 @@ function summaryOf(m: CoachMessage): string | undefined {
   return m.topKind && m.explained ? EXPLAINED_SUMMARY[m.topKind] : m.summary;
 }
 
+/**
+ * The verdict line. A good, top or book move's starts with a tick, which pops in; keyed by the move's
+ * message, it pops once per move (not when the text is reworded or the line is explained).
+ */
+export function Summary({ text }: { text: string }) {
+  return <p className={text.startsWith('✓') ? 'summary tick' : 'summary'}>{text}</p>;
+}
+
 function Explanation({ message }: { message: CoachMessage }) {
   const { whatHappened, better, lesson } = message.explanation;
   return (
@@ -85,7 +93,7 @@ export function CoachPanel(p: Props) {
               </button>
               {p.lastMoveOpen && (
                 <div className="section-body">
-                  {summaryOf(lastMove) && <p className="summary">{summaryOf(lastMove)}</p>}
+                  {summaryOf(lastMove) && <Summary key={lastMove.id} text={summaryOf(lastMove)!} />}
                   {lastMove.topKind !== null && lastMove.explained === false ? (
                     <div className="actions">
                       <button type="button" onClick={p.onAck}>Yes, I got it</button>

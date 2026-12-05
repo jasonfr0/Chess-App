@@ -24,7 +24,7 @@
   flex: 1 1 0; min-width: 0; max-width: 160px; flex-direction: column; gap: 3px; padding: 0 2px; margin: 0;
   border: none; border-radius: 14px; background: transparent; box-shadow: none; color: var(--muted);
 }
-.bottom-nav button:active { transform: none; }
+.bottom-nav button:active { transform: scale(0.94); } /* no edge: a gentle squeeze */
 .bottom-nav .nav-pill { display: grid; place-items: center; padding: 0.3rem 1rem; border-radius: 14px; }
 .bottom-nav .icon { width: 1.625rem; height: 1.625rem; }
 .bottom-nav .nav-label {
@@ -71,10 +71,6 @@ button.round-button {
 .tile-reason { font-size: 14px; }
 .option-tile .round-button { margin-bottom: var(--edge); }
 
-@media (prefers-reduced-motion: reduce) {
-  .progress-fill { transition: none; }
-}
-
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .actions > * { flex: 1 1 auto; }
 .actions.secondary { justify-content: flex-end; }
@@ -109,9 +105,6 @@ button.round-button {
 .eval-bar.pending .eval-label { color: var(--muted); }
 /* Blank (the Watch player): the track only; the label keeps the row's height but is not shown. */
 .eval-bar.blank .eval-label { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) {
-  .eval-fill { transition: none; }
-}
 .clock {
   width: min(calc(100vw - 16px), 60vh); max-width: 100%; margin: 6px auto;
   display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 800; font-size: 14px;
@@ -140,6 +133,7 @@ button.type-tile {
 .type-name { font-size: 17px; font-weight: 800; }
 .type-note { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 button.type-tile.selected { border-color: var(--primary); background: var(--chip-bg); box-shadow: 0 var(--edge) 0 var(--primary-edge); }
+button.type-tile.selected:active { box-shadow: 0 0 0 transparent; }
 button.type-tile.selected .type-icon { background: var(--primary); color: var(--on-primary); }
 button.type-tile.selected .type-note { color: var(--text); }
 
@@ -150,7 +144,7 @@ button.type-tile.selected .type-note { color: var(--text); }
   box-shadow: none; margin-bottom: 0; justify-content: space-between; padding: 12px 16px 8px; min-height: 44px;
   color: var(--text); font-size: 16px;
 }
-.coach-head:active { transform: none; }
+button.coach-head:active { transform: none; }
 .coach-title { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; }
 div.coach-head { display: flex; align-items: center; }
 .coach-level { color: var(--muted); }
@@ -171,6 +165,13 @@ div.coach-head { display: flex; align-items: center; }
 .coach .section-title { margin: 12px 0 6px; }
 .last-move { border-bottom: 2px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
 .last-move .summary { font-weight: 800; }
+/* The tick of a right move (lesson) or a good or book move (game) pops in. Each new move is a new element. */
+.last-move .tick, .last-move p.right { transform-origin: left center; animation: tick-pop 250ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes tick-pop {
+  from { transform: scale(0.5); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
 .last-move .actions { margin-top: 6px; }
 .questions h4 { font-size: 15px; margin: 0 0 2px; }
 .questions ul { margin: 2px 0 0; padding-left: 20px; }
@@ -307,7 +308,31 @@ button.resign { color: var(--bad-text); }
   background: var(--warn-bg); color: var(--warn-text); border: 2px solid var(--warn-line);
 }
 /* Chapter end and lesson end: the coach card turns green-edged. */
-.card.lesson-end { border-color: var(--good); border-bottom-width: 6px; }
+.card.lesson-end { position: relative; border-color: var(--good); border-bottom-width: 6px; }
+
+/* The celebration: shapes burst up from the card's top edge, then fall and fade. The box is as wide as
+   the card and clips sideways (never a horizontal scroll), takes no space and no taps; its own animation
+   outlasts every shape's, and its end removes it. */
+.celebration {
+  --origin: 120px;
+  position: absolute; left: 0; right: 0; top: calc(-1 * var(--origin)); height: calc(2 * var(--origin));
+  overflow: hidden; pointer-events: none; z-index: 2;
+  animation: celebration-life 1100ms linear both;
+}
+.celebration.large { --origin: 160px; animation-duration: 1350ms; }
+.celebration-shape {
+  position: absolute; left: 50%; top: var(--origin); width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 2px;
+  animation: celebration-fly 950ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) both;
+}
+.celebration.large .celebration-shape { animation-duration: 1200ms; }
+.celebration-shape.dot { border-radius: 50%; }
+.celebration-shape.strip { width: 6px; height: 14px; margin: -7px 0 0 -3px; }
+@keyframes celebration-fly {
+  from { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  55% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)) scale(1); }
+  to { opacity: 0; transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + 56px)) rotate(calc(var(--spin) * 2)) scale(0.9); }
+}
+@keyframes celebration-life { from { visibility: visible; } to { visibility: hidden; } }
 .viewing-note { text-align: center; font-size: 14px; color: var(--muted); margin: 4px 0 0; }
 
 /* Patterns */

@@ -1,4 +1,5 @@
 import type { CoachMessage } from '../coach/coach';
+import { Summary } from './CoachPanel';
 import { CoachBubble } from './components/CoachBubble';
 import { OptionTile } from './components/OptionTile';
 
@@ -47,7 +48,7 @@ export function TeachPanel({ message, lastMove, offline, onShowOptions, onWatch,
         {lastMove && (
           <div className="last-move">
             <h3 className="section-title">Your last move</h3>
-            {lastMove.summary && <p className="summary">{lastMove.summary}</p>}
+            {lastMove.summary && <Summary key={lastMove.id} text={lastMove.summary} />}
             {lastMove.explanation.whatHappened && <p>{lastMove.explanation.whatHappened}</p>}
             {lastMove.explanation.lesson && <p className="muted">{lastMove.explanation.lesson}</p>}
           </div>

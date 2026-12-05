@@ -33,7 +33,8 @@ body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
 h1, h2 { font-weight: 800; }
 h3, h4, strong, b { font-weight: 800; }
 
-/* Buttons: rounded, bold, with a solid edge beneath that collapses when pressed. */
+/* Buttons: rounded, bold, with a solid edge beneath. Pressed (about 80 ms), a button moves down by the
+   edge's height while the edge collapses, so it sits where the edge was and nothing around it moves. */
 button, .button {
   font: inherit; font-size: 15px; font-weight: 800; letter-spacing: 0.01em;
   min-height: 44px; padding: 9px 16px; margin-bottom: var(--edge);
@@ -84,7 +85,11 @@ label { font-weight: 700; display: block; }
 .card p { margin: 4px 0; }
 .muted { color: var(--muted); font-size: 14px; }
 
-/* The press still shows (it is feedback), but without the slide. */
+/*
+ * Reduced motion: the one place every transition and animation is switched off (button presses, the
+ * progress and evaluation bars, the tick's pop, the celebration, board piece slides). Each shows its end
+ * state at once: a press still moves the button down (it is feedback), without the slide.
+ */
 @media (prefers-reduced-motion: reduce) {
-  button, .button { transition: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

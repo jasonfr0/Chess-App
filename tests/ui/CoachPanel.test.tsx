@@ -137,6 +137,23 @@ describe('CoachPanel', () => {
     expect(screen.queryByText(/Do you see why/)).not.toBeInTheDocument();
   });
 
+  it("a ticked line pops once per move: kept when it is explained, new for the next move; a stronger-option line has no tick", () => {
+    const h = { onShowQuestions: vi.fn(), onNudge: vi.fn(), onExplain: vi.fn(), onAck: vi.fn(), onToggleLastMove: vi.fn(), onHint: vi.fn(), onShowMe: vi.fn() };
+    const el = (lastMove: CoachMessage) => (
+      <CoachPanel message={null} lastMove={lastMove} lastMoveOpen consequence={null} level="full" questionsShown={false}
+        nudgeShown={false} offline={false} hints={null} shownMe={false} {...h} />
+    );
+    const { rerender } = render(el(postMove()));
+    const first = screen.getByText("✓ That's the top move. Do you see why it works?");
+    expect(first).toHaveClass('summary', 'tick');
+    rerender(el(postMove({ explained: true })));
+    expect(screen.getByText("✓ That's the top move.")).toBe(first);
+    rerender(el(postMove({ id: 'post-2', topKind: 'book', summary: '✓ Book move. Do you see why?' })));
+    expect(screen.getByText('✓ Book move. Do you see why?')).not.toBe(first);
+    rerender(el(postMove({ id: 'post-3', topKind: null, explained: true, summary: 'Your move: a3. A stronger option was Nf3.' })));
+    expect(screen.getByText('Your move: a3. A stronger option was Nf3.')).not.toHaveClass('tick');
+  });
+
   it('a book move uses the book wording', () => {
     renderPanel({ lastMove: postMove({ topKind: 'book', summary: '✓ Book move. Do you see why?' }) });
     expect(screen.getByText('✓ Book move. Do you see why?')).toBeInTheDocument();

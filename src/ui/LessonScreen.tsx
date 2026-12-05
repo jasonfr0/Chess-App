@@ -7,6 +7,7 @@ import {
   chapterSteps, finishedChapter, lessonMove, lessonNext, lessonProgress, startLesson, userColorOf, type LessonState, type LessonStep,
 } from '../teach/lesson';
 import type { ProfileData } from '../types';
+import { Celebration } from './components/Celebration';
 import { CoachBubble } from './components/CoachBubble';
 import { ProgressBar } from './components/ProgressBar';
 import { boardDecorations, lastMoveStyle, toBoardArrows } from './GameScreen';
@@ -44,6 +45,9 @@ interface Playing { steps: number[]; at: number }
 
 interface Line { text: string; className?: string }
 
+/** A celebration due for the chapter-end or done view just reached; `id` gives each one its own mount. */
+interface Celebrating { id: number; size: 'small' | 'large' }
+
 /**
  * One opening's lesson, driven only by the lesson state machine: no game, coach or engine, and
  * nothing recorded except the chapters finished.
@@ -52,6 +56,7 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const [state, setState] = useState(() => startLesson(opening, profile.lessons?.[opening.id]?.done ?? []));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [viewPly, setViewPly] = useState<number | null>(null);
+  const [celebrating, setCelebrating] = useState<Celebrating | null>(null);
   const mode = useResolvedTheme();
   const colors = boardColors(mode);
   const profileRef = useRef(profile);
@@ -77,6 +82,11 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
   const commit = (next: LessonState) => {
     setState(next);
     setViewPly(null);
+    // Celebrated on reaching a chapter's end or the lesson's end, not whenever that view is drawn.
+    const ends = next.phase === 'chapter_end' || next.phase === 'done';
+    if (ends && next.phase !== state.phase) {
+      setCelebrating((c) => ({ id: (c?.id ?? 0) + 1, size: next.phase === 'done' ? 'large' : 'small' }));
+    } else if (!ends) setCelebrating(null);
     const id = finishedChapter(opening, next);
     if (id) saveFinished(id);
   };
@@ -244,9 +254,12 @@ export function LessonScreen({ opening, profile, onProfile, onBack, isChoice, ga
       ) : (
         <section className={ended ? 'card coach-text lesson-end' : 'card coach-text'} aria-label="Coach">
           <h2>Coach</h2>
+          {/* Once the opponent's last replies have landed, with the summary and Next. */}
+          {celebrating && ended && !playing && <Celebration key={celebrating.id} size={celebrating.size} />}
           <div role="status">
             {lastStep && (
-              <div className="last-move">
+              // Keyed by the move, so each new right move redraws the tick (and its pop) and nothing else does.
+              <div className="last-move" key={`${state.chapterIndex}:${state.last}`}>
                 <h3 className="section-title">Your last move</h3>
                 {paragraphs(lastLines)}
               </div>

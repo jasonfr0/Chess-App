@@ -50,6 +50,17 @@ function renderPanel(message: CoachMessage, lastMove: CoachMessage | null = null
 }
 
 describe('TeachPanel', () => {
+  it("a good move's tick line pops once per move", () => {
+    const props = { message: null, offline: false, onShowOptions: vi.fn(), onWatch: vi.fn() };
+    const { rerender } = render(<TeachPanel lastMove={goodMove} {...props} />);
+    const first = screen.getByText('✓ Good move.');
+    expect(first).toHaveClass('summary', 'tick');
+    rerender(<TeachPanel lastMove={{ ...goodMove }} {...props} />);
+    expect(screen.getByText('✓ Good move.')).toBe(first);
+    rerender(<TeachPanel lastMove={{ ...goodMove, id: 'post-2' }} {...props} />);
+    expect(screen.getByText('✓ Good move.')).not.toBe(first);
+  });
+
   const THINKING = 'The coach is looking at the position…';
   it('shows a muted thinking line while the turn is being prepared', () => {
     const props = { lastMove: null, offline: false, onShowOptions: vi.fn(), onWatch: vi.fn() };
